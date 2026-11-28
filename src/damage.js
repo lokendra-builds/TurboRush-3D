@@ -32,12 +32,15 @@ const PAINT_FRAG = /* glsl */ `
   float dm = clamp(vDmg.x, 0.0, 1.0);
   if (dm > 0.002) {
     vec3 q = vDmg.yzw;
-    float s1 = dNoise(q * vec3(3.0, 70.0, 5.0));
-    float s2 = dNoise(vec3(q.z * 4.0 + q.y * 30.0, q.x * 25.0, q.y * 55.0 - q.z * 12.0));
-    float scr = smoothstep(0.74, 0.92, max(s1, s2)) * smoothstep(0.1, 0.55, dm);
+    // thin hairline scratches: warped parallel lines, broken into short segments
+    float wob = dNoise(q * 5.0) * 5.0;
+    float l1 = pow(1.0 - abs(sin(dot(q, vec3(1.2, 0.35, 0.9)) * 85.0 + wob)), 40.0);
+    float l2 = pow(1.0 - abs(sin(dot(q, vec3(-0.8, 0.5, 1.3)) * 120.0 + wob * 1.3)), 60.0);
+    float seg = smoothstep(0.45, 0.7, dNoise(q * vec3(3.0, 7.0, 3.0) + 11.0));
+    float scr = max(l1, l2 * 0.7) * seg * smoothstep(0.1, 0.55, dm);
     float scuff = dm * (0.45 + 0.55 * dNoise(q * 8.0));
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.42 + vec3(0.025), scuff * 0.55);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.42, 0.44), scr * 0.5);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.5 + vec3(0.3), scr * 0.55);
     dmgR = scuff * 0.35 + scr * 0.25;
   }`;
 
