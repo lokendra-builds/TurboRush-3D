@@ -10,6 +10,7 @@ import { DIFFICULTY, computeStats, carDef, PAINTS } from './economy.js';
 import { gearInfo } from './audio.js';
 import { Rain, wetTrack, rainAtmosphere, addHeadlights } from './weather.js';
 import { ReplayRecorder } from './replay.js';
+import { Damage } from './damage.js';
 
 // warm the rain sky in the background so the first rainy race already has it
 setTimeout(() => ensureHdri('overcast'), 8000);
@@ -72,7 +73,7 @@ export class Race {
     for (const c of this.cars) {
       scene.add(c.model.root);
       c.prevIndex = c.trackIndex;
-      c.onImpact = (v, car) => this.impact(v, car);
+      c.onImpact = (v, car, nx, nz) => this.impact(v, car, nx, nz);
       c.onLand = (v, car) => this.land(v, car);
     }
 
@@ -89,7 +90,8 @@ export class Race {
       this.cubeFrame = 0;
     }
     this.smoke = new Particles(scene, 1800);
-    this.sparks = new Particles(scene, 500, true);
+    this.sparks = new Particles(scene, 900, true);
+    this.damage = new Damage(this);
     this.chase = new ChaseCamera(this.camera);
     this.recorder = new ReplayRecorder(this); // replay: this.replay / photo mode: this.photo take over update()
     graphics.setView(scene, this.camera, trackDef.atmosphere.elevation < 10 ? 0.28 : 0.3, 3.2);
@@ -122,7 +124,8 @@ export class Race {
     this.sparks.setScale(s);
   }
 
-  impact(v, car) {
+  impact(v, car, nx, nz) {
+    this.damage.hit(car, v, nx, nz);
     const near = car.isPlayer || car.pos.distanceTo(this.player.pos) < 25;
     if (car.isPlayer) this.chase.bump(Math.min(0.8, v / 18));
     if (near) this.sound.crash(Math.min(1, v / 20));
@@ -271,6 +274,7 @@ export class Race {
     this.emitEffects(dt);
     this.rain?.update(dt, this.camera, { x: player.vx, z: player.vz });
     this.smoke.update(dt);
+    this.damage.update(dt);
     this.sparks.update(dt);
 
     // camera
