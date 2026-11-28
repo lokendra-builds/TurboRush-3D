@@ -10,6 +10,8 @@
 
 | | |
 |---|---|
+| ![Racing three rivals through a Green Valley Ring corner](docs/screenshots/gameplay-valley.jpg) | ![Chasing the pack through Neon City at night](docs/screenshots/gameplay-neon.jpg) |
+| **Gameplay**: slipstreaming rivals on Green Valley Ring | **Gameplay**: chasing the pack through Neon City |
 | ![Main menu with the Ox Coupe on the showroom turntable](docs/screenshots/main-menu.jpg) | ![Garage showroom](docs/screenshots/garage.jpg) |
 | **Main menu**: cash, driver level, career | **Garage**: buy, paint and upgrade cars |
 | ![Green Valley Ring start/finish straight with grandstands](docs/screenshots/green-valley.jpg) | ![Neon City night street circuit](docs/screenshots/neon-city-night.jpg) |
