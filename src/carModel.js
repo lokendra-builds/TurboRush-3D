@@ -577,7 +577,7 @@ export function buildCarModel(shapeId, color) {
   root.add(blob);
 
   return {
-    root, body, wheels, blob, paint, headMat, tailMat, tailBase: 2.2, flames, exhausts,
+    root, body, wheels, blob, paint, headMat, tailMat, tailBase: 2.2, flames, exhausts, glass, ownMats: [paint, glass],
     wheelRadius: s.r, length: s.L, width: s.W,
     rearWheelPoints: [new THREE.Vector3(-(s.W / 2 - 0.2), 0.1, -s.wb / 2), new THREE.Vector3(s.W / 2 - 0.2, 0.1, -s.wb / 2)],
     setColor(c) { paint.color.set(c); },
@@ -808,6 +808,7 @@ export function buildGltfCar(id, color) {
 
   return {
     root, body, wheels, blob, paint, paint2, headMat, tailMat, tailBase: tailMat.emissiveIntensity, flames, exhausts,
+    glass, ownMats: [paint, paintNoUv, paint2, ...tinted, glass], // per-car materials (safe to give per-car shader tweaks)
     wheelRadius, length: L, width: W, rearWheelPoints, cockpit, blurDiscs,
     setColor(c) { paint.color.set(c); paintNoUv.color.set(c); paint2.color.copy(paint.color).multiplyScalar(0.35); for (const m of tinted) m.color.set(c); },
     setDetail(on) { for (const m of detail) m.visible = on; },

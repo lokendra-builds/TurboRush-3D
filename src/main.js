@@ -9,6 +9,7 @@ import { TRACKS } from './track.js';
 import { loadAssets, CREDITS, ensureModels, ensureHdri, assets } from './assets.js';
 import { Economy, CARS, UPGRADES, PAINTS, PAINT_COST, MAX_LEVEL, DIFFICULTY, POSITION_REWARD, computeStats, statBars, carDef, levelInfo, CLASS_REWARD } from './economy.js';
 import { Career, CHAMPIONSHIPS, POINTS, PODIUM_NAMES, champDef, rewardText } from './career.js';
+import { Damage } from './damage.js';
 
 const $ = (id) => document.getElementById(id);
 const economy = new Economy();
@@ -18,6 +19,7 @@ const showroom = new Showroom(graphics);
 const input = new Input();
 const sound = new Sound(economy.data.settings.volume);
 sound.musicVolume = economy.data.settings.music ?? 0.5;
+Damage.enabled = economy.data.settings.damage !== false;
 // browsers only allow audio after a user gesture: start the music on the first click/key
 const firstGesture = () => { sound.unlock(); sound.startMusic(); };
 window.addEventListener('pointerdown', firstGesture, { once: true });
@@ -564,6 +566,12 @@ function renderSettings() {
   }));
   $('volume').value = economy.data.settings.volume;
   $('music').value = economy.data.settings.music ?? 0.5;
+  // cosmetic car damage (applies from the next race)
+  $('damage-list').innerHTML = [['on', 'ON'], ['off', 'OFF']].map(([k, l]) => `<button class="btn small ${Damage.enabled === (k === 'on') ? 'sel' : ''}" data-dmg="${k}">${l}</button>`).join('');
+  document.querySelectorAll('[data-dmg]').forEach((b) => b.addEventListener('click', () => {
+    Damage.enabled = economy.data.settings.damage = b.dataset.dmg === 'on';
+    economy.save(); sound.click(); renderSettings();
+  }));
 }
 $('music').addEventListener('input', (e) => {
   const v = parseFloat(e.target.value);

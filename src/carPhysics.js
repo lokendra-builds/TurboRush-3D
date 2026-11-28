@@ -508,7 +508,7 @@ export class Car {
         const d = Math.atan2(Math.sin(wallYaw - this.yaw), Math.cos(wallYaw - this.yaw));
         this.yaw += d * 0.25;
         this.yawRate *= 0.5;
-        if (vn > 2 && this.onImpact) this.onImpact(vn, this);
+        if (vn > 2 && this.onImpact) this.onImpact(vn, this, n.x * side, n.z * side); // + world direction into the wall
       }
     }
   }
@@ -636,7 +636,7 @@ export function collideCars(cars, dt = 1 / 120) {
               if (a.yawRate !== undefined) a.yawRate = clamp(a.yawRate + (leverA * J * 0.35) / (ma * (a.inertiaK ?? 1.6)), -3, 3);
               if (b.yawRate !== undefined) b.yawRate = clamp(b.yawRate - (leverB * J * 0.35) / (mb * (b.inertiaK ?? 1.6)), -3, 3);
               const imp = J / Math.min(ma, mb);
-              if (imp > 3) { a.onImpact?.(imp, a); b.onImpact?.(imp, b); }
+              if (imp > 3) { a.onImpact?.(imp, a, nx, nz); b.onImpact?.(imp, b, -nx, -nz); }
             }
           }
         }
