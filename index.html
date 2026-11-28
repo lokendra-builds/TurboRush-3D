@@ -60,8 +60,8 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏎️</text></svg>" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/main-B-9qhSXx.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/main-DZoOtCZg.css">
+    <script type="module" crossorigin src="./assets/main-BUbqbF0F.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/main-PjTiXY7u.css">
   </head>
   <body>
     <noscript>
@@ -125,8 +125,10 @@
           <button class="btn" data-go="garage">🔧 GARAGE</button>
           <button class="btn" data-go="records">⏱ RECORDS</button>
           <button class="btn" data-go="settings">⚙ SETTINGS</button>
-          <button class="btn ghost small" data-go="credits">CREDITS</button>
-          <a class="btn ghost small" href="about.html" style="text-decoration:none;text-align:center">ABOUT &amp; HOW TO PLAY</a>
+          <div class="menu-row">
+            <button class="btn ghost small" data-go="credits">CREDITS</button>
+            <a class="btn ghost small" href="about.html" style="text-decoration:none;text-align:center">HOW TO PLAY</a>
+          </div>
         </div>
         <div class="driver" id="driver-lv"></div>
         <p class="career" id="career-stats"></p>
@@ -147,6 +149,8 @@
         <div id="diff-list" class="diff-list"></div>
         <h2>WEATHER</h2>
         <div id="weather-list" class="diff-list"></div>
+      </div>
+      <div class="select-actions">
         <div class="prize-preview" id="prize-preview"></div>
         <button class="btn primary big" id="btn-start">START RACE</button>
       </div>
