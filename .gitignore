@@ -1,0 +1,5 @@
+node_modules/
+dist/
+media/
+assets-unused/
+public/assets/

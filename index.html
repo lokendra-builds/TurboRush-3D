@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Turbo Rush – Free 3D Car Racing Game in Your Browser</title>
+    <meta name="description" content="Free 3D car racing game in your browser. Race 9 cars on 5 tracks: circuit, off-road, night city and snow, in rain or shine. Earn cash and upgrade your car." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#0b0d12" />
+    <link rel="canonical" href="%SITE_URL%/" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="alternate" type="text/plain" title="LLM summary" href="/llms.txt" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Turbo Rush" />
+    <meta property="og:title" content="Turbo Rush – Free 3D Car Racing Game in Your Browser" />
+    <meta property="og:description" content="Race, earn and upgrade: 9 cars, 5 tracks, rain and night racing, career mode, AI rivals. Free, no download." />
+    <meta property="og:url" content="%SITE_URL%/" />
+    <meta property="og:image" content="%SITE_URL%/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Cars racing on the snowy Alpine Pass track in Turbo Rush" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Turbo Rush – Free 3D Car Racing Game in Your Browser" />
+    <meta name="twitter:description" content="9 cars, 5 tracks, rain and night racing, career mode. Free in your browser." />
+    <meta name="twitter:image" content="%SITE_URL%/og-image.jpg" />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "VideoGame",
+          "@id": "%SITE_URL%/#game",
+          "name": "Turbo Rush",
+          "url": "%SITE_URL%/",
+          "description": "A free 3D car racing game that runs in the web browser. Race AI rivals on circuit, off-road, night-city and snow tracks, earn money, buy and upgrade cars, and win a five-championship career.",
+          "image": "%SITE_URL%/og-image.jpg",
+          "genre": ["Racing", "Driving", "Simulation"],
+          "gamePlatform": ["Web browser", "PC", "Mac", "Linux", "Android", "iOS"],
+          "applicationCategory": "Game",
+          "operatingSystem": "Any (WebGL 2 browser)",
+          "playMode": "SinglePlayer",
+          "inLanguage": "en",
+          "isAccessibleForFree": true,
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+          "numberOfPlayers": { "@type": "QuantitativeValue", "value": 1 },
+          "gameItem": ["Ox Coupe", "Volt GT", "Zenith X", "Lumen EV", "Shade", "Kestrel KR", "Inferno", "Goblin V12", "Aurora Concept"],
+          "gameLocation": ["Green Valley Ring", "Sunset Canyon", "Forest Rally", "Neon City", "Alpine Pass"],
+          "keywords": "car racing game, browser racing game, 3D racing, free online racing game, car upgrade game, off-road rally, night racing, rain racing, WebGL game",
+          "sameAs": []
+        },
+        {
+          "@type": "WebSite",
+          "@id": "%SITE_URL%/#site",
+          "name": "Turbo Rush",
+          "url": "%SITE_URL%/"
+        }
+      ]
+    }
+    </script>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏎️</text></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <noscript>
+      <div style="max-width:720px;margin:40px auto;font:16px/1.6 sans-serif;color:#eee;background:#111;padding:24px;border-radius:8px">
+        <h1>Turbo Rush – free 3D car racing game</h1>
+        <p>Turbo Rush needs JavaScript and a WebGL 2 browser (Chrome, Edge, Firefox or Safari). Race 9 cars on 5 tracks, in clear weather or rain, earn money and upgrade your car.</p>
+        <p><a href="/about.html" style="color:#ff6b6b">How to play, cars, tracks and FAQ</a></p>
+      </div>
+    </noscript>
+    <div id="canvas-wrap"></div>
+
+    <!-- ============ HUD ============ -->
+    <div id="hud" class="hidden">
+      <div class="hud-tl panel">
+        <div class="hud-pos"><span id="hud-pos">4th</span><small id="hud-total">/4</small></div>
+        <div class="hud-lap">LAP <b id="hud-lap">1/3</b></div>
+      </div>
+      <div class="hud-tr panel">
+        <div class="row"><span>TIME</span><b id="hud-time">0:00.000</b></div>
+        <div class="row"><span>LAP</span><b id="hud-laptime">0:00.000</b></div>
+        <div class="row"><span>BEST</span><b id="hud-best">--:--.---</b></div>
+      </div>
+      <canvas id="minimap" class="panel" width="190" height="190"></canvas>
+      <div class="speedo">
+        <svg viewBox="0 0 100 100">
+          <circle class="track" cx="50" cy="50" r="45" />
+          <circle id="hud-arc" class="fill" cx="50" cy="50" r="45" />
+        </svg>
+        <div class="speed-num" id="hud-speed">0</div>
+        <div class="speed-unit">KM/H</div>
+        <div class="gear" id="hud-gear">N</div>
+        <div class="nitro"><div id="hud-nitro"></div><span>NITRO</span></div>
+      </div>
+      <div id="hud-msg"></div>
+      <div id="hud-wrong">⚠ WRONG WAY</div>
+      <div class="hint">W/↑ Gas · S/↓ Brake · A D Steer · Shift Nitro · Space Drift · R Reset · C Camera · Esc Pause · 🎮 Controller supported</div>
+      <div class="touch">
+        <div class="tgroup">
+          <button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button>
+        </div>
+        <div class="tgroup">
+          <button data-key="ShiftLeft" class="t-nitro">N₂O</button>
+          <button data-key="Space" class="t-small">DRIFT</button>
+          <button data-key="ArrowDown">▼</button><button data-key="ArrowUp" class="t-gas">▲</button>
+        </div>
+      </div>
+      <button id="btn-pause" class="pause-btn">II</button>
+    </div>
+
+    <!-- ============ MENU ============ -->
+    <div id="screen-menu" class="screen">
+      <div class="topbar"><div class="money-chip">$<span class="money">0</span></div></div>
+      <div class="menu-left">
+        <h1 class="logo">TURBO<span>RUSH</span></h1>
+        <p class="tagline">Race. Earn. Upgrade. Dominate.</p>
+        <div class="menu-buttons">
+          <button class="btn primary" data-go="select">▶ RACE</button>
+          <button class="btn" data-go="career">🏆 CAREER</button>
+          <button class="btn" data-go="garage">🔧 GARAGE</button>
+          <button class="btn" data-go="records">⏱ RECORDS</button>
+          <button class="btn" data-go="settings">⚙ SETTINGS</button>
+          <button class="btn ghost small" data-go="credits">CREDITS</button>
+          <a class="btn ghost small" href="/about.html" style="text-decoration:none;text-align:center">ABOUT &amp; HOW TO PLAY</a>
+        </div>
+        <div class="driver" id="driver-lv"></div>
+        <p class="career" id="career-stats"></p>
+      </div>
+    </div>
+
+    <!-- ============ RACE SELECT ============ -->
+    <div id="screen-select" class="screen">
+      <div class="topbar">
+        <button class="btn small ghost" data-go="menu">← BACK</button>
+        <div class="money-chip">$<span class="money">0</span></div>
+      </div>
+      <div class="select-wrap">
+        <h2>CHOOSE TRACK</h2>
+        <div id="track-filter" class="seg filter"></div>
+        <div id="track-list" class="track-list"></div>
+        <h2>DIFFICULTY</h2>
+        <div id="diff-list" class="diff-list"></div>
+        <h2>WEATHER</h2>
+        <div id="weather-list" class="diff-list"></div>
+        <div class="prize-preview" id="prize-preview"></div>
+        <button class="btn primary big" id="btn-start">START RACE</button>
+      </div>
+    </div>
+
+    <!-- ============ GARAGE ============ -->
+    <div id="screen-garage" class="screen">
+      <div class="topbar">
+        <button class="btn small ghost" data-go="menu">← BACK</button>
+        <div class="money-chip">$<span class="money">0</span></div>
+      </div>
+      <div class="garage-left panel">
+        <h3>CARS</h3>
+        <div id="car-list"></div>
+      </div>
+      <div class="garage-right panel">
+        <h2 id="g-name"></h2>
+        <p id="g-desc" class="muted"></p>
+        <div id="g-stats" class="stats"></div>
+        <div id="g-owned">
+          <h3>UPGRADES</h3>
+          <div id="g-upgrades"></div>
+          <h3>PAINT <small class="muted">$300</small></h3>
+          <div id="g-paints" class="paints"></div>
+        </div>
+        <div id="g-action"></div>
+      </div>
+    </div>
+
+    <!-- ============ SETTINGS ============ -->
+    <div id="screen-settings" class="screen">
+      <div class="topbar"><button class="btn small ghost" data-go="menu">← BACK</button></div>
+      <div class="center-panel panel">
+        <h2>SETTINGS</h2>
+        <h3>GRAPHICS QUALITY</h3>
+        <div id="quality-list" class="seg"></div>
+        <p class="muted">Use Low/Medium if the game feels slow on your device.</p>
+        <h3>SOUND EFFECTS</h3>
+        <input type="range" id="volume" min="0" max="1" step="0.05" />
+        <h3>MUSIC</h3>
+        <input type="range" id="music" min="0" max="1" step="0.05" />
+        <h3>PROGRESS</h3>
+        <button class="btn small danger" id="btn-reset">RESET SAVE</button>
+      </div>
+    </div>
+
+    <!-- ============ CREDITS ============ -->
+    <div id="screen-credits" class="screen dim">
+      <div class="topbar"><button class="btn small ghost" data-go="menu">← BACK</button></div>
+      <div class="center-panel panel credits">
+        <h2>CREDITS</h2>
+        <div id="credits-list"></div>
+      </div>
+    </div>
+
+    <!-- ============ PAUSE ============ -->
+    <div id="screen-pause" class="screen dim">
+      <div class="center-panel panel">
+        <h2>PAUSED</h2>
+        <button class="btn primary" id="btn-resume">RESUME</button>
+        <button class="btn" id="btn-restart">RESTART</button>
+        <button class="btn" id="btn-quit">QUIT TO MENU</button>
+      </div>
+    </div>
+
+    <!-- ============ RESULTS ============ -->
+    <div id="screen-results" class="screen dim">
+      <div class="center-panel panel results">
+        <div class="res-trophy" id="res-trophy"></div>
+        <div class="res-pos" id="res-pos">1st</div>
+        <div class="muted" id="res-track"></div>
+        <div class="res-grid">
+          <div><span>RACE TIME</span><b id="res-time"></b></div>
+          <div><span>BEST LAP</span><b id="res-best"></b></div>
+        </div>
+        <div id="res-standings" class="standings"></div>
+        <div class="reward" id="res-reward"></div>
+        <div class="res-extra" id="res-extra"></div>
+        <div class="res-buttons">
+          <button class="btn primary hidden" id="btn-res-champ">CHAMPIONSHIP STANDINGS ▶</button>
+          <button class="btn" id="btn-res-garage">🔧 GARAGE</button>
+          <button class="btn primary" id="btn-res-again">RACE AGAIN</button>
+          <button class="btn ghost" id="btn-res-menu">MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ CAREER ============ -->
+    <div id="screen-career" class="screen dim">
+      <div class="topbar">
+        <button class="btn small ghost" data-go="menu">← BACK</button>
+        <div class="money-chip">$<span class="money">0</span></div>
+      </div>
+      <div class="career-wrap">
+        <h2>CAREER</h2>
+        <div class="driver" id="career-driver"></div>
+        <div id="champ-list" class="champ-list"></div>
+        <div id="champ-detail" class="panel champ-detail"></div>
+      </div>
+    </div>
+
+    <!-- ============ CHAMPIONSHIP STANDINGS ============ -->
+    <div id="screen-champ" class="screen dim">
+      <div class="center-panel panel champ-panel">
+        <h2 id="champ-title"></h2>
+        <div class="muted" id="champ-sub"></div>
+        <div id="champ-events" class="champ-steps"></div>
+        <div id="champ-table" class="champ-table"></div>
+        <div class="res-buttons" id="champ-buttons"></div>
+      </div>
+    </div>
+
+    <!-- ============ CHAMPIONSHIP PODIUM ============ -->
+    <div id="screen-podium" class="screen dim">
+      <div class="center-panel panel podium-panel">
+        <h2 id="pod-title"></h2>
+        <div id="pod-stage" class="pod-stage"></div>
+        <div class="res-pos" id="pod-pos"></div>
+        <div class="reward" id="pod-reward"></div>
+        <ul class="unlocks" id="pod-unlocks"></ul>
+        <div class="res-buttons">
+          <button class="btn primary" id="btn-pod-career">CONTINUE</button>
+          <button class="btn" id="btn-pod-garage">🔧 GARAGE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ RECORDS ============ -->
+    <div id="screen-records" class="screen dim">
+      <div class="topbar"><button class="btn small ghost" data-go="menu">← BACK</button></div>
+      <div class="center-panel panel records">
+        <h2>RECORDS</h2>
+        <div id="records-list"></div>
+        <h3>TROPHY CABINET</h3>
+        <div id="trophy-cabinet" class="cabinet"></div>
+      </div>
+    </div>
+
+    <div id="loading" class="hidden"><div class="spinner"></div><div>LOADING TRACK…</div></div>
+    <div id="toast"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

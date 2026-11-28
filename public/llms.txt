@@ -1,0 +1,21 @@
+# Turbo Rush
+
+> Turbo Rush is a free 3D car racing game that runs in the web browser (WebGL 2, built with three.js). There is no download. Players race AI rivals, earn prize money, buy and upgrade cars, and complete a five-championship career. It is single-player and works with keyboard, touch screen and gamepad.
+
+## Key facts
+
+- Price: free, with no account and no in-app purchases.
+- Platforms: any modern browser on PC, Mac, Linux, Android and iOS (Chrome, Edge, Firefox, Safari).
+- Cars (9, fictional, classes D–S): Ox Coupe (free starter), Volt GT, Zenith X, Lumen EV, Shade, Kestrel KR, Inferno, Goblin V12, Aurora Concept.
+- Tracks (5): Green Valley Ring (day circuit), Sunset Canyon (sunset circuit), Forest Rally (off-road gravel), Neon City (night street circuit), Alpine Pass (snowy mountain road).
+- Weather: clear or rain on any track. Rain means a wet reflective road, spray and about 15% less grip.
+- Progression: $100,000 starting cash, and prize money by position, difficulty and track. Upgrades are Engine, Tyres, Handling and Nitro (5 levels each), plus paint.
+- Career: 5 championships (D Cup, C Cup, B Series, A Masters, S Legends) of 4 events each, points 25/18/15/12, trophies, driver XP and lap records.
+- AI: racing line, four personalities (aggressive, consistent, defensive, late-braker), overtaking, defending, slipstream.
+- Controls: W/S/A/D or arrows, Shift for nitro, Space for handbrake, C for camera, R for reset, Esc for pause. Gamepad: RT gas, LT brake, left stick steer.
+- Saves: automatic, in browser local storage.
+
+## Pages
+
+- [Play Turbo Rush](%SITE_URL%/): the game itself.
+- [About, how to play, cars, tracks and FAQ](%SITE_URL%/about.html): full text guide.
