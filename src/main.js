@@ -71,6 +71,8 @@ function go(screen, fromUser = true, opts = {}) {
   app.state = screen;
   showScreen(screen);
   refreshMoney();
+  if (['menu', 'garage', 'career'].includes(screen)) app.twoPlayer = false; // 2P mode: from its menu entry to the race
+  if (screen === 'p2car') renderP2Car();
   if (screen === 'menu') {
     const sel = economy.selected();
     ensureModels([sel.def.shape]).then(() => { if (app.state === 'menu') showroom.setCar(sel.def.shape, sel.state.color); });
@@ -249,16 +251,17 @@ function renderSelect() {
   const prize = (p) => `$${(Math.round((POSITION_REWARD[p] * mult) / 10) * 10).toLocaleString('en-US')}`;
   // time trial reuses this screen: no difficulty, PB prize instead of positions
   $('diff-list').style.display = $('diff-list').previousElementSibling.style.display = app.tt ? 'none' : '';
-  $('btn-start').textContent = app.tt ? 'START TIME TRIAL' : 'START RACE';
+  $('btn-start').textContent = app.tt ? 'START TIME TRIAL' : app.twoPlayer ? 'NEXT: CHOOSE CARS ▶' : 'START RACE';
   if (app.tt) {
     const pb = economy.data.ghosts?.[ghostKey(app.track, app.weather)];
     $('prize-preview').innerHTML = `Solo · unlimited laps · ghost of your best lap · new PB <b>$${PB_REWARD}</b>${pb ? ` · PB <b>${fmtTime(pb.t)}</b>` : ''}`;
     return;
   }
+  if (app.twoPlayer) { $('prize-preview').innerHTML = '👥 2-player split-screen · no prize money'; return; }
   $('prize-preview').innerHTML = `Prize: 1st <b>${prize(0)}</b> · 2nd <b>${prize(1)}</b> · 3rd <b>${prize(2)}</b> · 4th <b>${prize(3)}</b>`;
 }
 
-$('btn-start').addEventListener('click', () => startRace());
+$('btn-start').addEventListener('click', () => (app.twoPlayer ? go('p2car') : startRace()));
 
 // ---------------------------------------------------------------- race lifecycle
 /** Start a race. cfg = { track, difficulty, weather, laps?, career? }; without cfg: the quick-race selection,
@@ -278,15 +281,18 @@ function startRace(cfg) {
   showroom.deactivate();
   // load any realistic models this race needs, then let the loading screen paint before the heavy build
   const tt = cfg.mode === 'timetrial';
-  const shapes = [economy.selected().def.shape, ...(tt ? [ghostShape(economy, cfg.track, cfg.weather)].filter(Boolean) : DIFFICULTY[cfg.difficulty].aiCars.map((id) => carDef(id).shape))];
+  const tp = cfg.twoPlayer ? twoPlayerSetup(cfg.twoPlayer) : null;
+  const shapes = [economy.selected().def.shape, ...(tp ? [tp.p1.def.shape, tp.split.p2.def.shape] : []), ...(tt ? [ghostShape(economy, cfg.track, cfg.weather)].filter(Boolean) : DIFFICULTY[cfg.difficulty].aiCars.map((id) => carDef(id).shape))];
   const baseDef = TRACKS.find((t) => t.id === cfg.track) ?? TRACKS[0];
   const hdri = baseDef.atmosphere?.hdri;
   Promise.all([ensureModels(shapes), ensureHdri(hdri), cfg.weather === 'rain' ? ensureHdri('overcast') : null]).then(() => setTimeout(() => {
     if (app.race) app.race.dispose();
     // career events may run a different lap count: shallow copy so the shared track def stays untouched
     const trackDef = cfg.laps && cfg.laps !== baseDef.laps ? { ...baseDef, laps: cfg.laps } : baseDef;
+    // replay and photo mode drive a single camera: not offered in split-screen
+    $('btn-res-replay').style.display = $('btn-photo').style.display = tp ? 'none' : '';
     app.race = new Race({
-      graphics, trackDef, difficulty: cfg.difficulty, player: economy.selected(), input, sound, hud, weather: cfg.weather ?? 'clear',
+      graphics, trackDef, difficulty: cfg.difficulty, player: tp?.p1 ?? economy.selected(), input, sound, hud, weather: cfg.weather ?? 'clear', split: tp?.split,
       onFinish: (res) => showResults(res, trackDef, cfg), mode: cfg.mode,
     });
     if (tt) {
@@ -332,6 +338,7 @@ $('btn-restart').addEventListener('click', () => startRace('again'));
 $('btn-quit').addEventListener('click', () => go('menu'));
 
 function showResults(res, trackDef, cfg = app.raceCfg) {
+  if (cfg.twoPlayer) { showResults2p(res, trackDef, cfg); return; }
   const reward = economy.award(res.position, trackDef, cfg.difficulty, res.fastestLap);
   const xp = economy.addXp(res.position, cfg.difficulty);
   const rec = economy.record(trackDef.id, res, economy.selected().def.name, trackDef.laps, (TRACKS.find((t) => t.id === trackDef.id) ?? trackDef).laps);
@@ -371,6 +378,107 @@ $('btn-res-champ').addEventListener('click', () => { sound.click(); showChampSta
 $('btn-res-garage').addEventListener('click', () => go('garage'));
 $('btn-res-again').addEventListener('click', () => startRace('again'));
 $('btn-res-menu').addEventListener('click', () => go('menu'));
+
+// ---------------------------------------------------------------- 2 players (split-screen)
+// Menu → race select (twoPlayer flag) → car choice screen → split-screen race. No money/XP/records in 2P.
+const ownedCars = () => CARS.filter((c) => economy.owns(c.id));
+function carEntry(id, color) {
+  const def = carDef(id);
+  const state = economy.carState(id);
+  return { def, state: { ...state, color: color ?? state.color }, stats: computeStats(def, state.upgrades) };
+}
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const farthestPaint = (c) => PAINTS.reduce((best, p) => {
+  const d = (x) => rgb(x).reduce((s, v, i) => s + (v - rgb(c)[i]) ** 2, 0);
+  return d(p) > d(best) ? p : best;
+}, PAINTS[0]);
+/** cfg.twoPlayer = { p1, p2, vertical } (car ids) → Race player + split options. */
+function twoPlayerSetup({ p1, p2, vertical }) {
+  const a = carEntry(economy.owns(p1) ? p1 : economy.data.selected);
+  const id2 = economy.owns(p2) ? p2 : a.def.id;
+  let c2 = economy.carState(id2).color;
+  if (c2 === a.state.color || id2 === a.def.id) c2 = farthestPaint(a.state.color); // same car or paint: make P2 easy to tell apart
+  const b = carEntry(id2, c2);
+  return { p1: a, split: { p2: { def: b.def, stats: b.stats, color: c2 }, vertical } };
+}
+function renderP2Car() {
+  const own = ownedCars();
+  app.p2cars ??= { p1: economy.data.selected, p2: (own.find((c) => c.id !== economy.data.selected) ?? own[0]).id };
+  for (const k of ['p1', 'p2']) if (!economy.owns(app.p2cars[k])) app.p2cars[k] = own[0].id;
+  const vertical = !!economy.data.settings.splitV;
+  const t = TRACKS.find((x) => x.id === app.track) ?? TRACKS[0];
+  $('p2-track').textContent = `${t.name} · ${DIFFICULTY[app.difficulty].label} · ${app.weather === 'rain' ? 'Rain' : 'Clear'} · 2 AI rivals`;
+  const keys = [['A', 'D', 'WASD · L-Shift nitro · Space drift · C cam'], ['←', '→', 'Arrows · R-Shift nitro · R-Ctrl drift · L cam']];
+  const tp = twoPlayerSetup(app.p2cars);
+  const cols = [tp.p1.state.color, tp.split.p2.color];
+  ['p1', 'p2'].forEach((k, i) => {
+    const def = carDef(app.p2cars[k]);
+    const col = cols[i];
+    $(`p2-col-${i}`).innerHTML = `<div class="p2-lbl">PLAYER ${i + 1}</div>
+      <div class="p2-pick"><button class="btn small" data-p2pick="${k}" data-dir="-1">◀ ${keys[i][0]}</button>
+      <div class="p2-car"><span class="sw" style="background:${col}"></span><b>${def.name}</b> <span class="cls cls-${def.class}">${def.class}</span></div>
+      <button class="btn small" data-p2pick="${k}" data-dir="1">${keys[i][1]} ▶</button></div><small class="muted">${keys[i][2]}</small>`;
+  });
+  document.querySelectorAll('[data-p2pick]').forEach((b) => b.addEventListener('click', () => p2Cycle(b.dataset.p2pick, +b.dataset.dir)));
+  $('p2-split').innerHTML = [['h', '⬒ TOP / BOTTOM'], ['v', '◫ SIDE BY SIDE']].map(([k, l]) =>
+    `<button class="btn small ${(k === 'v') === vertical ? 'sel' : ''}" data-split="${k}">${l}</button>`).join('');
+  document.querySelectorAll('[data-split]').forEach((b) => b.addEventListener('click', () => p2Split(b.dataset.split === 'v')));
+  // the showroom shows player 2's pick
+  const d2 = carDef(app.p2cars.p2);
+  ensureModels([d2.shape]).then(() => { if (app.state === 'p2car' && app.p2cars.p2 === d2.id) showroom.setCar(d2.shape, cols[1]); });
+  showroom.setFraming(0);
+}
+function p2Cycle(k, dir) {
+  const own = ownedCars();
+  const i = own.findIndex((c) => c.id === app.p2cars[k]);
+  app.p2cars[k] = own[(i + dir + own.length) % own.length].id;
+  sound.click();
+  renderP2Car();
+}
+function p2Split(v) {
+  economy.data.settings.splitV = v;
+  economy.save();
+  sound.click();
+  renderP2Car();
+}
+$('btn-2p').addEventListener('click', () => { app.twoPlayer = true; go('select'); });
+$('btn-p2-back').addEventListener('click', () => go('select'));
+$('btn-p2-start').addEventListener('click', () => startRace({
+  track: app.track, difficulty: app.difficulty, weather: app.weather,
+  twoPlayer: { ...app.p2cars, vertical: !!economy.data.settings.splitV },
+}));
+window.addEventListener('keydown', (e) => {
+  if (app.state !== 'p2car' || e.repeat) return;
+  const k = { KeyA: ['p1', -1], KeyD: ['p1', 1], ArrowLeft: ['p2', -1], ArrowRight: ['p2', 1] }[e.code];
+  if (k) { e.preventDefault(); p2Cycle(...k); }
+  else if (e.code === 'KeyV') p2Split(!economy.data.settings.splitV);
+  else if (['Enter', 'NumpadEnter', 'Space'].includes(e.code)) { e.preventDefault(); $('btn-p2-start').click(); }
+  else if (e.code === 'Escape' || e.code === 'Backspace') go('select');
+});
+function showResults2p(res, trackDef, cfg) {
+  app.state = 'results';
+  hud.hide();
+  sound.cash();
+  const [a, b] = res.players;
+  const win = a.position <= b.position ? a : b;
+  $('res-trophy').innerHTML = win.position <= 3 ? trophySvg(win.position) : '';
+  $('res-pos').textContent = win.position === 1 ? `${win.name} WINS!` : `${win.name} BEATS ${win === a ? b.name : a.name}`;
+  $('res-pos').className = 'res-pos win';
+  $('res-track').textContent = `${trackDef.name} · ${DIFFICULTY[cfg.difficulty].label}${cfg.weather === 'rain' ? ' · Rain' : ''} · 2 Players`;
+  $('res-time').textContent = fmtTime(win.time);
+  const laps = res.players.map((p) => p.bestLap).filter((t) => t != null);
+  $('res-best').textContent = fmtTime(laps.length ? Math.min(...laps) : null);
+  $('res-standings').innerHTML = res.standings.map((s, i) => `
+    <div class="r ${s.isPlayer ? 'me' : ''}"><span class="p">${i + 1}</span><span class="sw" style="background:${s.color}"></span>
+    <span class="n">${s.name}</span><span>${s.time != null ? fmtTime(s.time) : 'racing…'}</span></div>`).join('');
+  $('res-reward').innerHTML = res.players.map((p) => `<div class="p2-res"><span class="sw" style="background:${p.color}"></span><b>${p.name}</b>
+    <span>${PODIUM_NAMES[p.position - 1] ?? `${p.position}th`}${p.finished ? '' : ' (DNF)'}</span><span>${fmtTime(p.time)}</span><span class="muted">best ${fmtTime(p.bestLap)}</span></div>`).join('');
+  $('res-extra').innerHTML = '<span class="muted">2-player race · no prize money or XP</span>';
+  $('btn-res-champ').classList.add('hidden');
+  $('btn-res-again').classList.remove('hidden');
+  $('btn-res-garage').classList.remove('hidden');
+  showScreen('results');
+}
 
 // ---------------------------------------------------------------- trophies / driver level
 const TROPHY_COLORS = { 1: ['#fff3b0', '#ffc23d', '#a86f00'], 2: ['#ffffff', '#cfd6e0', '#6f7988'], 3: ['#ffd6ad', '#cd7f32', '#6e3d10'] };
