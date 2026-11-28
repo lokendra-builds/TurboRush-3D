@@ -2,7 +2,9 @@
 
 **A free 3D car racing game that runs in your browser.** Race AI rivals on 5 tracks, in clear weather or rain, earn prize money, buy and upgrade 9 cars, and win a five-championship career. It is built with three.js, and there is nothing to install for players.
 
-![Turbo Rush: racing on the snowy Alpine Pass](public/og-image.jpg)
+![Turbo Rush gameplay: racing rivals up the snowy Alpine Pass](docs/gameplay.gif)
+
+**▶ Play it in your browser: https://lokendra-builds.github.io/TurboRush-3D/**
 
 ## Screenshots
 
@@ -24,7 +26,6 @@
 | ![Dented front corner and scratches after a crash](docs/screenshots/car-damage.jpg) | |
 | **Car damage**: dents, scratches, cracked glass, broken lights | |
 
-A 34-second gameplay video is in [`media/turbo-rush-v2.mp4`](media/turbo-rush-v2.mp4).
 
 ## Run it
 

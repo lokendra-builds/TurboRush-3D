@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "SITE_URL=https://lokendra-builds.github.io/TurboRush-3D vite build && gh-pages -d dist --dotfiles"
   },
   "dependencies": {
     "n8ao": "^2.1.0",
@@ -14,6 +15,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "gh-pages": "^6.3.0",
     "vite": "^8.4.0"
   }
 }

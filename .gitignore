@@ -3,3 +3,4 @@ dist/
 media/
 assets-unused/
 public/assets/
+.claude/

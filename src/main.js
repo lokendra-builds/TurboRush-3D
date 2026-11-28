@@ -6,7 +6,7 @@ import { HUD, fmtTime } from './hud.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { TRACKS } from './track.js';
-import { loadAssets, CREDITS, ensureModels, ensureHdri, assets } from './assets.js';
+import { loadAssets, CREDITS, ensureModels, ensureHdri, assets, setSkyDetail } from './assets.js';
 import { Economy, CARS, UPGRADES, PAINTS, PAINT_COST, MAX_LEVEL, DIFFICULTY, POSITION_REWARD, computeStats, statBars, carDef, levelInfo, CLASS_REWARD } from './economy.js';
 import { Career, CHAMPIONSHIPS, POINTS, PODIUM_NAMES, champDef, rewardText } from './career.js';
 import { TimeTrial, ghostShape, ghostKey, PB_REWARD } from './ghost.js';
@@ -17,6 +17,7 @@ const $ = (id) => document.getElementById(id);
 const economy = new Economy();
 const career = new Career(economy);
 const graphics = new Graphics($('canvas-wrap'), economy.data.settings.quality);
+setSkyDetail(graphics.quality);
 const showroom = new Showroom(graphics);
 const input = new Input();
 const sound = new Sound(economy.data.settings.volume);
@@ -685,6 +686,7 @@ function renderSettings() {
     `<button class="btn small ${graphics.quality === k ? 'sel' : ''}" data-q="${k}">${p.label.toUpperCase()}</button>`).join('');
   document.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => {
     graphics.setQuality(b.dataset.q);
+    setSkyDetail(b.dataset.q);
     economy.data.settings.quality = b.dataset.q;
     economy.save();
     sound.click();
@@ -784,6 +786,7 @@ function watchFps(dt) {
     perf.strikes = 0;
     const q = QUALITY_ORDER[i - 1];
     graphics.setQuality(q);
+    setSkyDetail(q);
     economy.data.settings.quality = q;
     economy.save();
     toast(`Low FPS (${Math.round(fps)}) — graphics set to ${q.toUpperCase()}`, 'err');

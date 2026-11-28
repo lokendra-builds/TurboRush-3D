@@ -39,6 +39,8 @@ const sitemap = () => {
 
 // n8ao imports 'three' and 'three/examples/jsm/...'; make sure everything shares one three.js instance
 export default defineConfig({
+  // relative base: the same build works at a domain root (Netlify/Vercel) and in a sub-folder (GitHub Pages)
+  base: './',
   plugins: [seo()],
   resolve: { dedupe: ['three'] },
   optimizeDeps: { include: ['three', 'n8ao', 'postprocessing'] },

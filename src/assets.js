@@ -173,12 +173,19 @@ async function upgradeSpecGloss(gltf) {
 }
 
 const hdriLoads = {};
+// Low/Medium graphics and touch devices load the 2k skies (~6 MB) instead of the 4k ones (~25 MB).
+let smallSkies = false;
+export function setSkyDetail(quality) {
+  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  smallSkies = coarse || quality === 'low' || quality === 'medium';
+}
 /** Load (once) a sky HDRI for a track; half-float keeps 4k skies at ~64 MB each. */
 export function ensureHdri(name) {
   if (!name) return Promise.resolve();
   if (!hdriLoads[name]) {
     const hl = new HDRLoader().setDataType(THREE.HalfFloatType);
-    hdriLoads[name] = new Promise((res) => hl.load(`${BASE}hdri/${name}.hdr`, (t) => {
+    const file = smallSkies ? name.replace(/4k$/, '2k') : name;
+    hdriLoads[name] = new Promise((res) => hl.load(`${BASE}hdri/${file}.hdr`, (t) => {
       t.mapping = THREE.EquirectangularReflectionMapping;
       assets.hdri[name] = { texture: t, ...analyseHdr(t) };
       res();
