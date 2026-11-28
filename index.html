@@ -124,8 +124,10 @@
           <button class="btn" data-go="garage">🔧 GARAGE</button>
           <button class="btn" data-go="records">⏱ RECORDS</button>
           <button class="btn" data-go="settings">⚙ SETTINGS</button>
-          <button class="btn ghost small" data-go="credits">CREDITS</button>
-          <a class="btn ghost small" href="about.html" style="text-decoration:none;text-align:center">ABOUT &amp; HOW TO PLAY</a>
+          <div class="menu-row">
+            <button class="btn ghost small" data-go="credits">CREDITS</button>
+            <a class="btn ghost small" href="about.html" style="text-decoration:none;text-align:center">HOW TO PLAY</a>
+          </div>
         </div>
         <div class="driver" id="driver-lv"></div>
         <p class="career" id="career-stats"></p>
@@ -146,6 +148,8 @@
         <div id="diff-list" class="diff-list"></div>
         <h2>WEATHER</h2>
         <div id="weather-list" class="diff-list"></div>
+      </div>
+      <div class="select-actions">
         <div class="prize-preview" id="prize-preview"></div>
         <button class="btn primary big" id="btn-start">START RACE</button>
       </div>
