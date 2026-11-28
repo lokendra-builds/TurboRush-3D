@@ -1,0 +1,6 @@
+Title: Coupeox futuristic vehicle
+Author: kolani3d (asset metadata: koleos3d) (sketchfab.com/koleos3d)
+License: CC-BY 4.0
+Original: https://sketchfab.com/3d-models/coupeox-futuristic-vehicle-f4eeef5af2804647b933207303461e84
+Downloaded from (mirror): https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-121/f4eeef5af2804647b933207303461e84.glb
+Notes: No textures.

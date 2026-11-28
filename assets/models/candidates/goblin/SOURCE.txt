@@ -1,0 +1,6 @@
+Title: Fictional supercar - V12 Goblin
+Author: Olli Teittinen / ollitei (sketchfab.com/ollitei)
+License: CC-BY 4.0
+Original: https://sketchfab.com/3d-models/fictional-supercar-v12-goblin-0a20e49ad5774d778567cb5c3f345786
+Downloaded from (mirror): https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-112/0a20e49ad5774d778567cb5c3f345786.glb
+Notes: Materials use KHR_materials_pbrSpecularGlossiness only.

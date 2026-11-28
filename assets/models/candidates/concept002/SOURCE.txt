@@ -1,0 +1,6 @@
+Title: FREE Concept Car 002  - public domain (CC0)
+Author: Unity Fan youtube channel / unityfan777 (sketchfab.com/unityfan777)
+License: CC0 1.0 public domain - declared by the author in the model description ("This is public domain (CC0) ... No attribution required"). Objaverse snapshot (asset.extras) recorded CC-BY-4.0; Sketchfab API now labels it 'Free Standard'. Crediting the author anyway is recommended.
+Original: https://sketchfab.com/3d-models/free-concept-car-002-public-domain-cc0-090898c41395478d9dc4dea261944581
+Downloaded from (mirror): https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-159/090898c41395478d9dc4dea261944581.glb
+Notes: ~108k tris, factor-only PBR. Meters, centred. Front = +Z. Wheels MERGED. Paint: carpaint.

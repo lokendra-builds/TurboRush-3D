@@ -1,0 +1,6 @@
+Title: Concept Sport Car
+Author: KTKR (sketchfab.com/KTKR)
+License: CC-BY 4.0
+Original: https://sketchfab.com/3d-models/concept-sport-car-566075bdb499404b908895a5f4dc6aa0
+Downloaded from (mirror): https://raw.githubusercontent.com/HoanghoDev/3dmodel/main/model/concept_sport_car.glb
+Notes: 512k tris, untextured (factor-only PBR).

@@ -1,0 +1,6 @@
+Title: FREE Concept Car 038 - public domain (CC0)
+Author: Unity Fan youtube channel / unityfan777 (sketchfab.com/unityfan777)
+License: CC0 1.0 public domain - declared by the author in the model description ("This is public domain (CC0) ... No attribution required"). Objaverse snapshot (asset.extras) recorded CC-BY-4.0; Sketchfab API now labels it 'Free Standard'. Crediting the author anyway is recommended.
+Original: https://sketchfab.com/3d-models/free-concept-car-038-public-domain-cc0-0b4ca2a15ba7478db2a42ac9f0e687bf
+Downloaded from (mirror): https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-026/0b4ca2a15ba7478db2a42ac9f0e687bf.glb
+Notes: ~293k tris, factor-only PBR (no textures). Units cm (x0.01). Front = +Z, origin at front bumper (z -374..+6). Separate wheels: Empty_FL_Wheels (FL,+X), Empty_FL_Wheels.003 (FR), Empty_FL_Wheels.002 (RL), Empty_FL_Wheels.001 (RR); parents Empty_frontWheels / Empty_rearWheels. Paint: body_color_supra.001 (name only, no brand).

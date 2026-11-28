@@ -1,0 +1,52 @@
+Sound effects in this folder - sources and licences
+====================================================
+
+All files were edited for the game: converted to mono 44.1 kHz 16-bit WAV, trimmed, filtered,
+normalised and (for the engine loops) pitch-flattened and crossfaded into seamless loops.
+
+engine_on_58.wav, engine_on_64.wav, engine_on_70.wav, engine_on_74.wav  (on-load, full-throttle pulls)
+engine_off_50.wav, engine_off_60.wav                                     (off-load, lifting off)
+  Source: "2002-Honda-F20C.ogg" - Honda F20C engine recorded in the engine bay
+  Author: Tyler Riddle
+  Licence: CC BY 3.0  https://creativecommons.org/licenses/by/3.0/
+  URL: https://commons.wikimedia.org/wiki/File:2002-Honda-F20C.ogg
+  Changes: segments cut from the gear pulls and the lift-off, 300/600 Hz electrical whine notched out,
+  rpm sweep removed by time-varying resampling so each loop holds one pitch, looped with a crossfade.
+
+engine_idle.wav
+  Source: "HR12DE-March-K13.oga" - Nissan HR12DE engine idling
+  Author: Oq10pass
+  Licence: CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+  URL: https://commons.wikimedia.org/wiki/File:HR12DE-March-K13.oga
+
+blowoff_1.wav, blowoff_2.wav
+  Source: "Peugeot 406 Turbo (turbocharged, HKS blow-off valve) - engine and exhaust sound (YouTube kx0Tvu4 K04).opus"
+  Author: nick7100 (YouTube), via Wikimedia Commons
+  Licence: CC BY 3.0  https://creativecommons.org/licenses/by/3.0/
+  URL: https://commons.wikimedia.org/wiki/File:Peugeot_406_Turbo_(turbocharged,_HKS_blow-off_valve)_-_engine_and_exhaust_sound_(YouTube_kx0Tvu4_K04).opus
+  Changes: blow-off valve bursts band-passed (2.5-9 kHz) out of the recording, faded.
+
+skid_loop.wav
+  Source: "Car tire squeal skid loop" (tires_squal_loop.wav)
+  Author: audible-edge (Tom Haigh), loop edit by qubodup
+  Licence: CC BY 3.0  https://creativecommons.org/licenses/by/3.0/
+  URL: https://opengameart.org/content/car-tire-squeal-skid-loop
+
+nitro_start.wav, nitro_loop.wav, nitro_end.wav
+  Source: "Racing Speed Boost Sound" (boost-start/loop/end.ogg)
+  Author: qubodup
+  Licence: CC BY 3.0  https://creativecommons.org/licenses/by/3.0/  (also offered under GPL 2/3; used under CC BY 3.0)
+  URL: https://opengameart.org/content/racing-speed-boost-sound
+
+crash_heavy_1.wav, crash_heavy_2.wav, crash_heavy_3.wav, crash_light_1.wav, crash_light_2.wav
+  Source: Kenney "Impact Sounds" (impactMetal_heavy_000, impactMetal_heavy_003, impactPlate_heavy_001,
+          impactMetal_medium_001, impactPlate_medium_002)
+  Author: Kenney (www.kenney.nl)
+  Licence: CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+  URL: https://kenney.nl/assets/impact-sounds
+
+Wind and road noise, exhaust pops/backfire, UI blips and music are synthesised in src/audio.js.
+
+Suggested in-game credit line:
+  Engine audio: Tyler Riddle (Honda F20C, CC BY 3.0), Oq10pass (CC0), nick7100 (CC BY 3.0) via Wikimedia Commons;
+  tyre squeal: audible-edge / qubodup (CC BY 3.0); nitro: qubodup (CC BY 3.0); impacts: Kenney (CC0).
