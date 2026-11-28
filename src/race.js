@@ -9,6 +9,7 @@ import { ensureHdri } from './assets.js';
 import { DIFFICULTY, computeStats, carDef, PAINTS } from './economy.js';
 import { gearInfo } from './audio.js';
 import { Rain, wetTrack, rainAtmosphere, addHeadlights } from './weather.js';
+import { SplitScreen } from './splitscreen.js';
 
 // warm the rain sky in the background so the first rainy race already has it
 setTimeout(() => ensureHdri('overcast'), 8000);
@@ -17,7 +18,7 @@ const AI_NAMES = ['Vortex', 'Blaze', 'Shadow'];
 const STEP = 1 / 120;
 
 export class Race {
-  constructor({ graphics, trackDef, difficulty, player, input, sound, hud, onFinish, weather }) {
+  constructor({ graphics, trackDef, difficulty, player, input, sound, hud, onFinish, weather, split }) {
     this.weather = weather ?? window.__forceWeather ?? trackDef.weather ?? 'clear';
     this.night = !!trackDef.night;
     this.graphics = graphics;
@@ -49,8 +50,8 @@ export class Race {
     this.cars = [];
     this.drivers = new Map();
     const diff = DIFFICULTY[difficulty];
-    const colors = PAINTS.filter((c) => c !== player.state.color);
-    for (let k = 0; k < 3; k++) {
+    const colors = PAINTS.filter((c) => c !== player.state.color && c !== split?.p2.color);
+    for (let k = 0; k < (split ? 2 : 3); k++) { // split-screen: two humans + two AI
       const def = carDef(diff.aiCars[k]);
       const lvl = diff.aiLevel;
       const stats = computeStats(def, { engine: lvl, tires: lvl, handling: lvl, nitro: lvl });
@@ -66,6 +67,15 @@ export class Race {
     pc.color = player.state.color;
     pc.place(track, slots[3][0], slots[3][1]);
     this.cars.push(pc);
+    // ---- split-screen: player 2 (shares the player flag; SplitScreen owns its camera/HUD/input) ----
+    if (split) {
+      pc.name = 'P1';
+      const p2 = (this.p2 = new Car(buildCarModel(split.p2.def.shape, split.p2.color), split.p2.stats, 'P2'));
+      p2.isPlayer = true;
+      p2.color = split.p2.color;
+      p2.place(track, slots[2][0], slots[2][1]);
+      this.cars.push(p2);
+    }
     if (this.night || rainy) for (const c of this.cars) addHeadlights(c, !!c.isPlayer);
     for (const c of this.cars) {
       scene.add(c.model.root);
@@ -75,7 +85,7 @@ export class Race {
     }
 
     // live reflections of the track on the player's paint (High/Ultra only)
-    if (['high', 'ultra'].includes(graphics.quality)) {
+    if (['high', 'ultra'].includes(graphics.quality) && !split) {
       this.cubeRT = new THREE.WebGLCubeRenderTarget(graphics.quality === 'ultra' ? 256 : 128, { type: THREE.HalfFloatType });
       this.cubeCam = new THREE.CubeCamera(0.5, 1500, this.cubeRT);
       scene.add(this.cubeCam);
@@ -89,6 +99,7 @@ export class Race {
     this.smoke = new Particles(scene, 1800);
     this.sparks = new Particles(scene, 500, true);
     this.chase = new ChaseCamera(this.camera);
+    if (split) this.split = new SplitScreen(this, split); // before setView: it hooks the render path
     graphics.setView(scene, this.camera, trackDef.atmosphere.elevation < 10 ? 0.28 : 0.3, 3.2);
     graphics.fx.sun = this.atmo.sunDir.clone().multiplyScalar(4500);
     graphics.fx.speed = 0;
@@ -112,7 +123,7 @@ export class Race {
   }
 
   updateParticleScale() {
-    const h = window.innerHeight * this.graphics.preset.pixelRatio;
+    const h = this.split?.particleHeight() ?? window.innerHeight * this.graphics.preset.pixelRatio;
     const s = h / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)));
     this.smoke.setScale(s);
     this.sparks.setScale(s);
@@ -120,7 +131,7 @@ export class Race {
 
   impact(v, car) {
     const near = car.isPlayer || car.pos.distanceTo(this.player.pos) < 25;
-    if (car.isPlayer) this.chase.bump(Math.min(0.8, v / 18));
+    if (car.isPlayer) this.chaseFor(car).bump(Math.min(0.8, v / 18));
     if (near) this.sound.crash(Math.min(1, v / 20));
     const n = Math.min(30, Math.floor(v * 1.5));
     for (let i = 0; i < n; i++) {
@@ -133,7 +144,7 @@ export class Race {
   }
 
   land(v, car) {
-    if (car.isPlayer) { this.chase.bump(Math.min(0.7, v / 14)); this.sound.crash(Math.min(0.6, v / 25)); }
+    if (car.isPlayer) { this.chaseFor(car).bump(Math.min(0.7, v / 14)); this.sound.crash(Math.min(0.6, v / 25)); }
     for (let i = 0; i < 24; i++) {
       const a = Math.random() * Math.PI * 2;
       this.smoke.emit(car.pos.x + Math.cos(a) * 1.2, car.pos.y + 0.3, car.pos.z + Math.sin(a) * 1.8,
@@ -154,6 +165,11 @@ export class Race {
     if (i.pressed('KeyR') && this.state === 'racing') this.player.reset(this.track);
     if (i.pressed('KeyC')) this.chase.next(this.player);
   }
+
+  chaseFor(car) { return this.split?.of(car)?.chase ?? this.chase; }
+  hudFor(car) { return this.split?.of(car)?.hud ?? this.hud; }
+  /** Squared distance from pos to the nearest view camera. */
+  camDist2(pos) { return this.split ? this.split.camDist2(pos) : pos.distanceToSquared(this.camera.position); }
 
   progressOf(car) {
     return car.lap + car.trackIndex / this.track.N;
@@ -179,11 +195,11 @@ export class Race {
           car.finished = true;
           car.finishTime = this.raceTime;
           this.finishOrder.push(car);
-          if (car.isPlayer) this.playerFinished();
+          if (car.isPlayer) this.playerFinished(car);
         } else if (car.isPlayer && car.lap === this.laps) {
-          this.hud.message('FINAL LAP', 'gold', 1.8);
+          this.hudFor(car).message('FINAL LAP', 'gold', 1.8);
         } else if (car.isPlayer && car.lap > 1) {
-          this.hud.message(`LAP ${car.lap}`, '', 1.4);
+          this.hudFor(car).message(`LAP ${car.lap}`, '', 1.4);
         }
       }
     } else if (prev < N * 0.2 && idx > N * 0.8) {
@@ -194,7 +210,8 @@ export class Race {
     car.prevIndex = idx;
   }
 
-  playerFinished() {
+  playerFinished(car = this.player) {
+    if (this.split) { this.drivers.set(car, new AIDriver(car, this.track, 0.7)); this.split.finished(car); return; }
     this.state = 'finished';
     const pos = this.finishOrder.length;
     this.hud.message(pos === 1 ? '🏆 YOU WIN!' : `FINISHED P${pos}`, pos === 1 ? 'gold' : '', 3);
@@ -209,6 +226,7 @@ export class Race {
     const aiBest = this.cars.filter((c) => !c.isPlayer).flatMap((c) => c.lapTimes);
     const fastestLap = best !== null && (aiBest.length === 0 || best < Math.min(...aiBest));
     return {
+      players: this.split?.results(),
       position,
       time: p.finishTime,
       bestLap: best,
@@ -237,10 +255,11 @@ export class Race {
       this.raceTime += dt;
     }
 
-    if (this.state !== 'finished') this.readPlayerInput();
+    if (this.split) this.split.readInput();
+    else if (this.state !== 'finished') this.readPlayerInput();
     else if (this.input.pressed('KeyC')) this.chase.next(this.player);
 
-    const pp = this.progressOf(player);
+    const pp = this.split ? this.split.leadProgress() : this.progressOf(player);
     for (const [car, drv] of this.drivers) drv.update(dt, this.progressOf(car) - pp, this.cars);
 
     // fixed-step physics
@@ -256,7 +275,7 @@ export class Race {
     // level of detail: interiors only for the player and cars close to the camera
     for (const c of this.cars) {
       if (!c.model.setDetail) continue;
-      const near = c.isPlayer || c.pos.distanceToSquared(this.camera.position) < 28 * 28;
+      const near = c.isPlayer || this.camDist2(c.pos) < 28 * 28;
       if (c.detailOn !== near) { c.model.setDetail(near); c.detailOn = near; }
     }
     this.emitEffects(dt);
@@ -295,6 +314,8 @@ export class Race {
     const t0 = this.track.tangents[player.trackIndex];
     const dot = Math.sin(player.yaw) * t0.x + Math.cos(player.yaw) * t0.z;
     this.wrongWayTime = this.state === 'racing' && dot < -0.3 && Math.abs(player.speed) > 3 ? this.wrongWayTime + dt : 0;
+
+    this.split?.update(dt); // player 2 camera, per-view fx, both split HUDs
 
     // sound
     // real gearbox from the physics model (falls back to the speed-based estimate)
@@ -355,7 +376,7 @@ export class Race {
       const drifting = slip > 3.5 && sp > 5;
       const dusty = (c.offroad && sp > 6) || (this.track.def.dust && sp > 7);
       // rain: tyres throw up a fine mist behind the car
-      if (this.rain && sp > 9 && c.pos.distanceToSquared(this.camera.position) < 90 * 90) {
+      if (this.rain && sp > 9 && this.camDist2(c.pos) < 90 * 90) {
         for (const wp of c.model.rearWheelPoints) {
           if (Math.random() > Math.min(0.9, sp / 40)) continue;
           v.copy(wp);
@@ -366,7 +387,7 @@ export class Race {
       }
       const burnout = c.input.handbrake && sp > 4;
       if (!drifting && !dusty && !burnout) continue;
-      if (c.pos.distanceToSquared(this.camera.position) > 70 * 70) continue;
+      if (this.camDist2(c.pos) > 70 * 70) continue;
       const rate = dusty ? Math.min(0.55, sp / 60) : Math.min(1, (slip - 2) / 6 + (burnout ? 0.5 : 0));
       for (const wp of c.model.rearWheelPoints) {
         if (Math.random() > rate) continue;
@@ -380,9 +401,9 @@ export class Race {
         );
       }
     }
-    // nitro sparkle trail for the player
-    const p = this.player;
-    if (p.nitroActive) {
+    // nitro sparkle trail for the player(s)
+    for (const p of this.p2 ? [this.player, this.p2] : [this.player]) {
+      if (!p.nitroActive) continue;
       for (const e of p.model.exhausts) {
         v.copy(e);
         p.model.body.localToWorld(v);
@@ -393,6 +414,7 @@ export class Race {
 
   dispose() {
     window.removeEventListener('resize', this.resizeHandler);
+    this.split?.dispose();
     this.sound.stopEngine();
     this.sound.stopRain?.();
     this.rain?.dispose();

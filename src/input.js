@@ -1,4 +1,9 @@
-const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
+const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Slash']);
+// race keys a gamepad sends: [pad 1, pad 2]; pad 2 is only read in split-screen and drives player 2
+const PAD_RACE_KEYS = [
+  { hand: 'Space', nitro: 'ShiftLeft', cam: 'KeyC', reset: 'KeyR' },
+  { hand: 'ControlRight', nitro: 'ShiftRight', cam: 'KeyL', reset: 'NumpadSubtract' },
+];
 
 export class Input {
   constructor() {
@@ -13,50 +18,66 @@ export class Input {
     window.addEventListener('blur', () => this.keys.clear());
     this.setupTouch();
     // gamepad (standard mapping): analog values read by the race; digital buttons become key events
-    this.pad = { throttle: 0, brake: 0, steer: 0, connected: false };
-    this.padHeld = new Map();
+    this.pads = [0, 1].map(() => ({ throttle: 0, brake: 0, steer: 0, connected: false }));
+    this.pad = this.pads[0];
+    this.padHeld = [new Map(), new Map()];
+    this.padMode = ['', ''];
     this.racing = false;
+    this.split = false; // set by a split-screen race: pad 2 drives player 2, pad 1's d-pad becomes WASD
     window.addEventListener('gamepadconnected', (e) => { this.pad.connected = true; this.onPad?.(e.gamepad.id); });
-    window.addEventListener('gamepaddisconnected', () => { this.pad.connected = false; this.padRelease(); });
+    window.addEventListener('gamepaddisconnected', () => { this.pad.connected = false; this.padRelease(0); this.padRelease(1); });
   }
 
-  padKey(code, on) {
-    if (on === !!this.padHeld.get(code)) return;
-    this.padHeld.set(code, on);
+  padKey(code, on, i = 0) {
+    if (on === !!this.padHeld[i].get(code)) return;
+    this.padHeld[i].set(code, on);
     window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code }));
   }
 
-  padRelease() {
-    for (const [code, on] of this.padHeld) if (on) this.padKey(code, false);
-    this.pad.throttle = this.pad.brake = this.pad.steer = 0;
+  padRelease(i = 0) {
+    for (const [code, on] of this.padHeld[i]) if (on) this.padKey(code, false, i);
+    this.padHeld[i].clear();
+    const p = this.pads[i];
+    p.throttle = p.brake = p.steer = 0;
   }
 
   /** Call once per frame. */
   poll() {
-    const pads = navigator.getGamepads?.() ?? [];
-    const gp = [...pads].find((g) => g && g.connected);
-    if (!gp) { if (this.padHeld.size) { this.padRelease(); this.padHeld.clear(); } return; }
-    const b = (i) => gp.buttons[i]?.value ?? 0;
-    const pr = (i) => !!gp.buttons[i]?.pressed;
+    const pads = [...(navigator.getGamepads?.() ?? [])].filter((g) => g && g.connected);
+    this.pollPad(0, pads[0]);
+    this.pollPad(1, this.split ? pads[1] : null);
+  }
+
+  pollPad(i, gp) {
+    if (!gp) { if (this.padHeld[i].size) this.padRelease(i); return; }
+    const r = this.racing;
+    const mode = `${r}/${this.split}`;
+    if (mode !== this.padMode[i]) { this.padRelease(i); this.padMode[i] = mode; } // key set changes: drop held keys
+    const key = (code, on) => this.padKey(code, on, i);
+    const b = (k) => gp.buttons[k]?.value ?? 0;
+    const pr = (k) => !!gp.buttons[k]?.pressed;
     const dz = (v, d = 0.12) => (Math.abs(v) < d ? 0 : (v - Math.sign(v) * d) / (1 - d));
     const sx = dz(gp.axes[0] ?? 0), sy = dz(gp.axes[1] ?? 0);
-    const r = this.racing;
+    const p = this.pads[i];
     // race: RT throttle, LT brake, left stick steer (slight curve for precision)
-    this.pad.throttle = r ? b(7) : 0;
-    this.pad.brake = r ? b(6) : 0;
-    this.pad.steer = r ? -Math.sign(sx) * Math.abs(sx) ** 1.4 : 0;
-    // d-pad always acts as arrows; the stick does too in menus
-    this.padKey('ArrowUp', pr(12) || (!r && sy < -0.6));
-    this.padKey('ArrowDown', pr(13) || (!r && sy > 0.6));
-    this.padKey('ArrowLeft', pr(14) || (!r && sx < -0.6));
-    this.padKey('ArrowRight', pr(15) || (!r && sx > 0.6));
-    this.padKey('Enter', !r && pr(0));          // A: select
-    this.padKey('Space', r && (pr(0) || pr(1))); // A/B: handbrake in race
-    this.padKey('Backspace', !r && pr(1));      // B: back (menus)
-    this.padKey('ShiftLeft', r && (pr(2) || pr(4) || pr(5))); // X / bumpers: nitro
-    this.padKey('KeyC', r && pr(3));            // Y: camera
-    this.padKey('KeyR', r && pr(8));            // View/Select: reset car
-    this.padKey('Escape', pr(9));               // Start: pause / back
+    p.throttle = r ? b(7) : 0;
+    p.brake = r ? b(6) : 0;
+    p.steer = r ? -Math.sign(sx) * Math.abs(sx) ** 1.4 : 0;
+    // d-pad always acts as arrows (WASD for player 1 in a split-screen race); the stick does too in menus
+    const wasd = r && this.split && i === 0;
+    const [up, down, left, right] = wasd ? ['KeyW', 'KeyS', 'KeyA', 'KeyD'] : ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+    key(up, pr(12) || (!r && sy < -0.6));
+    key(down, pr(13) || (!r && sy > 0.6));
+    key(left, pr(14) || (!r && sx < -0.6));
+    key(right, pr(15) || (!r && sx > 0.6));
+    key('Enter', !r && pr(0));          // A: select
+    key('Backspace', !r && pr(1));      // B: back (menus)
+    const k = PAD_RACE_KEYS[i];
+    key(k.hand, r && (pr(0) || pr(1))); // A/B: handbrake in race
+    key(k.nitro, r && (pr(2) || pr(4) || pr(5))); // X / bumpers: nitro
+    key(k.cam, r && pr(3));             // Y: camera
+    key(k.reset, r && pr(8));           // View/Select: reset car
+    key('Escape', pr(9));               // Start: pause / back
   }
 
   down(...codes) {

@@ -64,7 +64,7 @@ export class Graphics {
       this.composer = null;
     }
     const p = this.preset;
-    if (p.bloom) {
+    if (p.bloom && !this.split) { // split-screen builds its own per-view chains
       const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
         type: THREE.HalfFloatType,
         samples: p.samples,
@@ -88,19 +88,7 @@ export class Graphics {
         c.addPass(new RenderPass(scene, camera));
       }
       // clamp extreme HDR glints (sun specular on clear-coat) so bloom stays tight
-      c.addPass(new ShaderPass({
-        uniforms: { tDiffuse: { value: null } },
-        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
-          void main() {
-            vec3 v = texture2D(tDiffuse, vUv).rgb;
-            // the HDRI sun can overflow half-float to Inf; Inf * 0 = NaN, which bloom then smears over the frame
-            if (!(v.r < 60000.0) || !(v.g < 60000.0) || !(v.b < 60000.0)) v = vec3(4.0);
-            v = max(v, vec3(0.0));
-            float m = max(v.r, max(v.g, v.b));
-            gl_FragColor = vec4(v * min(1.0, 4.0 / max(m, 1e-4)), 1.0);
-          }`,
-      }));
+      c.addPass(new ShaderPass(ClampShader));
       this.bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), bloomStrength, 0.35, bloomThreshold);
       c.addPass(this.bloom);
       c.addPass(new OutputPass());
@@ -111,6 +99,7 @@ export class Graphics {
       this.bloom = null;
       this.finalPass = null;
     }
+    this.split?.build();
     this.resize();
   }
 
@@ -127,38 +116,57 @@ export class Graphics {
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
     }
+    this.split?.resize(w, h);
     for (const fn of this.resizeListeners) fn(w, h);
   }
 
   render() {
     if (!this.scene) return;
-    const f = this.finalPass;
-    if (f) {
-      const u = f.uniforms;
-      u.uTime.value = (performance.now() - this._t0) / 1000;
-      u.uSpeed.value = this.fx.speed;
-      u.uLines.value = this.fx.lines ?? 0;
-      u.uAspect.value = window.innerWidth / window.innerHeight;
-      u.uSaturation.value = this.fx.grade.saturation;
-      u.uContrast.value = this.fx.grade.contrast;
-      u.uVignette.value = this.fx.grade.vignette;
-      u.uWarmth.value = this.fx.grade.warmth;
-      let vis = 0;
-      if (this.fx.sun) {
-        const v = this._v.copy(this.camera.position).add(this.fx.sun).project(this.camera);
-        const inFront = this.fx.sun.dot(this.camera.getWorldDirection(new THREE.Vector3())) > 0;
-        if (inFront) {
-          const edge = Math.max(Math.abs(v.x), Math.abs(v.y));
-          vis = 1 - THREE.MathUtils.smoothstep(edge, 0.9, 1.3);
-          u.uSunPos.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5);
-        }
-      }
-      u.uSunVis.value = vis;
-    }
+    if (this.split) { this.split.render(); return; } // split-screen: one viewport per player
+    if (this.finalPass) this.applyFx(this.finalPass, this.camera, window.innerWidth / window.innerHeight);
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
   }
+
+  /** Per-frame uniforms of the final (speed blur / flare / grade) pass for one view. */
+  applyFx(f, camera, aspect) {
+    const u = f.uniforms;
+    u.uTime.value = (performance.now() - this._t0) / 1000;
+    u.uSpeed.value = this.fx.speed;
+    u.uLines.value = this.fx.lines ?? 0;
+    u.uAspect.value = aspect;
+    u.uSaturation.value = this.fx.grade.saturation;
+    u.uContrast.value = this.fx.grade.contrast;
+    u.uVignette.value = this.fx.grade.vignette;
+    u.uWarmth.value = this.fx.grade.warmth;
+    let vis = 0;
+    if (this.fx.sun) {
+      const v = this._v.copy(camera.position).add(this.fx.sun).project(camera);
+      const inFront = this.fx.sun.dot(camera.getWorldDirection(new THREE.Vector3())) > 0;
+      if (inFront) {
+        const edge = Math.max(Math.abs(v.x), Math.abs(v.y));
+        vis = 1 - THREE.MathUtils.smoothstep(edge, 0.9, 1.3);
+        u.uSunPos.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5);
+      }
+    }
+    u.uSunVis.value = vis;
+  }
 }
+
+/** Clamps extreme HDR glints and NaN/Inf before bloom. */
+export const ClampShader = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    void main() {
+      vec3 v = texture2D(tDiffuse, vUv).rgb;
+      // the HDRI sun can overflow half-float to Inf; Inf * 0 = NaN, which bloom then smears over the frame
+      if (!(v.r < 60000.0) || !(v.g < 60000.0) || !(v.b < 60000.0)) v = vec3(4.0);
+      v = max(v, vec3(0.0));
+      float m = max(v.r, max(v.g, v.b));
+      gl_FragColor = vec4(v * min(1.0, 4.0 / max(m, 1e-4)), 1.0);
+    }`,
+};
 
 /**
  * Physically based sky + image based lighting generated from it, plus sun & fill lights.
@@ -319,7 +327,7 @@ export function noise(ctx, w, h, base, spread, count, size = 1) {
  * Final display-space pass: colour grade, speed radial blur, sun lens-flare (occlusion read
  * from the frame itself), vignette and film grain.
  */
-const FinalShader = {
+export const FinalShader = {
   uniforms: {
     tDiffuse: { value: null },
     uTime: { value: 0 },

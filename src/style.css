@@ -358,3 +358,46 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
   .driver { margin-top: 14px; padding: 8px 14px; }
   .career-wrap > .driver { margin-top: 0; }
 }
+
+/* ---------- split-screen (2 players) ---------- */
+#hud.split .hud-tl, #hud.split .hud-tr, #hud.split .speedo, #hud.split .hint, #hud.split #hud-draft, #hud.split #hud-ticker, #hud.split #hud-wrong, #hud.split .touch { display: none; }
+#hud.split #hud-msg { top: calc(50% - 0.6em); z-index: 3; }
+/* shared minimap: bottom-left corner of the top view (top/bottom), or centred on the divider (side by side) */
+#hud.split #minimap { --mm: min(130px, 24vh); width: var(--mm); height: var(--mm); left: 10px; right: auto; top: calc(50% - 10px - var(--mm)); bottom: auto; z-index: 2; }
+#hud.split-v #minimap { --mm: min(130px, 18vw); left: calc(50% - var(--mm) / 2); top: calc(50% - var(--mm) / 2); }
+#hud.split .pause-btn { z-index: 2; }
+.ss-divider { position: absolute; z-index: 1; background: #05060a; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
+#hud.split-h .ss-divider { left: 0; right: 0; top: calc(50% - 2px); height: 4px; }
+#hud.split-v .ss-divider { top: 0; bottom: 0; left: calc(50% - 2px); width: 4px; }
+.ss-hud { position: absolute; overflow: hidden; }
+.ss-tl { position: absolute; top: 10px; left: 10px; padding: 6px 14px; display: flex; align-items: center; gap: 12px; }
+.ss-tag { font-weight: 900; font-size: 13px; padding: 3px 8px; border-radius: 4px; color: #fff; text-shadow: 0 1px 3px #000; }
+.ss-pos b { font-size: 28px; font-weight: 900; font-style: italic; }
+.ss-pos small { font-size: 13px; color: var(--muted); margin-left: 2px; }
+.ss-lap { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; }
+.ss-lap b { color: var(--text); font-size: 15px; }
+.ss-tr { position: absolute; top: 10px; right: 10px; padding: 6px 12px; display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-size: 10px; color: var(--muted); letter-spacing: 0.1em; align-items: baseline; }
+.ss-tr b { color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+.ss-speedo { position: absolute; right: 10px; bottom: 10px; width: 150px; padding: 4px 12px 16px; text-align: right; }
+.ss-kmh { font-size: 32px; font-weight: 900; font-style: italic; font-variant-numeric: tabular-nums; }
+.ss-speedo small { font-size: 9px; color: var(--muted); letter-spacing: 0.2em; margin-left: 4px; }
+.ss-gear { position: absolute; left: 12px; top: 12px; font-size: 18px; font-weight: 800; color: var(--accent2); }
+.ss-speedo .nitro { left: 12px; right: 12px; bottom: 6px; height: 6px; }
+.ss-msg { position: absolute; top: 26%; width: 100%; text-align: center; font-size: 40px; font-weight: 900; font-style: italic; opacity: 0; text-shadow: 0 4px 30px rgba(0, 0, 0, 0.7); }
+.ss-msg.show { animation: pop 0.9s ease forwards; }
+.ss-msg.gold { color: var(--gold); }
+.ss-wrong { position: absolute; top: 42%; width: 100%; text-align: center; font-size: 26px; font-weight: 900; color: #ff4040; opacity: 0; transition: opacity 0.2s; }
+.ss-wrong.show { opacity: 1; animation: blink 0.6s infinite alternate; }
+.ss-hint { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); font-family: var(--body); font-size: 13px; color: rgba(255, 255, 255, 0.75); white-space: nowrap; text-shadow: 0 1px 4px #000; transition: opacity 0.6s; }
+.ss-hud.racing .ss-hint { opacity: 0; }
+.p2-wrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(820px, 92vw); max-height: calc(100vh - 90px); overflow-y: auto; padding: 18px 24px; }
+.p2-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+@media (max-width: 700px) { .p2-cols { grid-template-columns: 1fr; } }
+.p2-col { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.p2-lbl { font-family: var(--display); font-size: 12px; letter-spacing: 0.2em; color: var(--accent2); margin-bottom: 8px; }
+.p2-pick { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.p2-car { flex: 1; text-align: center; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.p2-car .sw, .p2-res .sw { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.p2-wrap .seg { justify-content: flex-start; }
+.p2-wrap .small-print { margin: 14px 0; font-size: 14px; }
+.p2-res { display: flex; gap: 14px; align-items: center; justify-content: center; font-size: 17px; margin: 2px 0; }

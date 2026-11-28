@@ -118,6 +118,7 @@
         <p class="tagline">Race. Earn. Upgrade. Dominate.</p>
         <div class="menu-buttons">
           <button class="btn primary" data-go="select">▶ RACE</button>
+          <button class="btn" id="btn-2p">👥 2 PLAYERS</button>
           <button class="btn" data-go="career">🏆 CAREER</button>
           <button class="btn" data-go="garage">🔧 GARAGE</button>
           <button class="btn" data-go="records">⏱ RECORDS</button>
@@ -146,6 +147,20 @@
         <div id="weather-list" class="diff-list"></div>
         <div class="prize-preview" id="prize-preview"></div>
         <button class="btn primary big" id="btn-start">START RACE</button>
+      </div>
+    </div>
+
+    <!-- ============ 2 PLAYERS: CAR CHOICE ============ -->
+    <div id="screen-p2car" class="screen">
+      <div class="topbar"><button class="btn small ghost" id="btn-p2-back">← BACK</button></div>
+      <div class="p2-wrap panel">
+        <h2>👥 2 PLAYERS</h2>
+        <p class="muted" id="p2-track"></p>
+        <div class="p2-cols"><div class="p2-col" id="p2-col-0"></div><div class="p2-col" id="p2-col-1"></div></div>
+        <h3>SCREEN SPLIT <small class="muted">(V)</small></h3>
+        <div class="seg" id="p2-split"></div>
+        <p class="muted small-print">No prize money or XP in 2-player races. Controllers: pad 1 = P1, pad 2 = P2.</p>
+        <button class="btn primary big" id="btn-p2-start">START 2P RACE</button>
       </div>
     </div>
 
