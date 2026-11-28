@@ -12,6 +12,10 @@
 |---|---|
 | ![Racing three rivals through a Green Valley Ring corner](docs/screenshots/gameplay-valley.jpg) | ![Chasing the pack through Neon City at night](docs/screenshots/gameplay-neon.jpg) |
 | **Gameplay**: slipstreaming rivals on Green Valley Ring | **Gameplay**: chasing the pack through Neon City |
+| ![Side by side with a rival into the Sunset Canyon sun](docs/screenshots/gameplay-canyon.jpg) | ![Chasing rivals up the Alpine Pass in the rain](docs/screenshots/gameplay-alpine-rain.jpg) |
+| **Gameplay**: wheel to wheel at Sunset Canyon | **Gameplay**: Alpine Pass in the rain, with spray off the wet road |
+| ![Kicking up dust behind rivals on the Forest Rally gravel](docs/screenshots/gameplay-forest.jpg) | |
+| **Gameplay**: dust and loose gravel on Forest Rally | |
 | ![Main menu with the Ox Coupe on the showroom turntable](docs/screenshots/main-menu.jpg) | ![Garage showroom](docs/screenshots/garage.jpg) |
 | **Main menu**: cash, driver level, career | **Garage**: buy, paint and upgrade cars |
 | ![Green Valley Ring start/finish straight with grandstands](docs/screenshots/green-valley.jpg) | ![Neon City night street circuit](docs/screenshots/neon-city-night.jpg) |
