@@ -10,6 +10,7 @@ import { loadAssets, CREDITS, ensureModels, ensureHdri, assets } from './assets.
 import { Economy, CARS, UPGRADES, PAINTS, PAINT_COST, MAX_LEVEL, DIFFICULTY, POSITION_REWARD, computeStats, statBars, carDef, levelInfo, CLASS_REWARD } from './economy.js';
 import { Career, CHAMPIONSHIPS, POINTS, PODIUM_NAMES, champDef, rewardText } from './career.js';
 import { TimeTrial, ghostShape, ghostKey, PB_REWARD } from './ghost.js';
+import { setupReplay } from './replay.js';
 
 const $ = (id) => document.getElementById(id);
 const economy = new Economy();
@@ -26,7 +27,7 @@ window.addEventListener('keydown', firstGesture, { once: true });
 const hud = new HUD();
 
 const app = {
-  state: 'menu', // menu | garage | select | settings | race | paused | results
+  state: 'menu', // menu | garage | select | settings | race | paused | results | replay | photo
   race: null,
   viewing: economy.data.selected,
   track: economy.data.last.track,
@@ -646,6 +647,8 @@ window.addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+// replay + photo mode (registered after the Escape handler above so it sees the pre-exit state)
+setupReplay({ app, hud, sound, input, graphics, showScreen });
 
 // ---------------------------------------------------------------- main loop
 let last = performance.now();
@@ -679,7 +682,7 @@ function frame(now) {
   input.racing = app.state === 'race';
   input.poll();
   watchFps(Math.min(rawDt, 1));
-  if (app.race && ['race', 'results', 'paused', 'champ', 'podium'].includes(app.state)) {
+  if (app.race && ['race', 'results', 'paused', 'champ', 'podium', 'replay', 'photo'].includes(app.state)) {
     app.race.update(dt);
   } else {
     showroom.update(dt);
@@ -707,7 +710,7 @@ window.__showroom = showroom;
 window.__advance = (dt) => {
   input.racing = app.state === 'race';
   input.poll();
-  if (app.race && ['race', 'results', 'paused', 'champ', 'podium'].includes(app.state)) app.race.update(dt);
+  if (app.race && ['race', 'results', 'paused', 'champ', 'podium', 'replay', 'photo'].includes(app.state)) app.race.update(dt);
   else showroom.update(dt);
   graphics.render();
   input.endFrame();

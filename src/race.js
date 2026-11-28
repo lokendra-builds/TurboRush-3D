@@ -9,6 +9,7 @@ import { ensureHdri } from './assets.js';
 import { DIFFICULTY, computeStats, carDef, PAINTS } from './economy.js';
 import { gearInfo } from './audio.js';
 import { Rain, wetTrack, rainAtmosphere, addHeadlights } from './weather.js';
+import { ReplayRecorder } from './replay.js';
 
 // warm the rain sky in the background so the first rainy race already has it
 setTimeout(() => ensureHdri('overcast'), 8000);
@@ -90,6 +91,7 @@ export class Race {
     this.smoke = new Particles(scene, 1800);
     this.sparks = new Particles(scene, 500, true);
     this.chase = new ChaseCamera(this.camera);
+    this.recorder = new ReplayRecorder(this); // replay: this.replay / photo mode: this.photo take over update()
     graphics.setView(scene, this.camera, trackDef.atmosphere.elevation < 10 ? 0.28 : 0.3, 3.2);
     graphics.fx.sun = this.atmo.sunDir.clone().multiplyScalar(4500);
     graphics.fx.speed = 0;
@@ -221,6 +223,8 @@ export class Race {
   }
 
   update(dt) {
+    if (this.photo) return this.photo.update(dt);
+    if (this.replay) return this.replay.update(dt);
     if (this.paused) return;
     const player = this.player;
 
@@ -256,6 +260,7 @@ export class Race {
     }
     for (const c of this.cars) this.updateLaps(c);
     this.tt?.update(dt);
+    this.recorder.record(dt);
 
     // level of detail: interiors only for the player and cars close to the camera
     for (const c of this.cars) {

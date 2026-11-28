@@ -205,6 +205,7 @@
       <div class="center-panel panel">
         <h2>PAUSED</h2>
         <button class="btn primary" id="btn-resume">RESUME</button>
+        <button class="btn" id="btn-photo">📷 PHOTO MODE</button>
         <button class="btn" id="btn-restart">RESTART</button>
         <button class="btn" id="btn-quit">QUIT TO MENU</button>
       </div>
@@ -225,11 +226,43 @@
         <div class="res-extra" id="res-extra"></div>
         <div class="res-buttons">
           <button class="btn primary hidden" id="btn-res-champ">CHAMPIONSHIP STANDINGS ▶</button>
+          <button class="btn" id="btn-res-replay">▶ WATCH REPLAY</button>
           <button class="btn" id="btn-res-garage">🔧 GARAGE</button>
           <button class="btn primary" id="btn-res-again">RACE AGAIN</button>
           <button class="btn ghost" id="btn-res-menu">MENU</button>
         </div>
       </div>
+    </div>
+
+    <!-- ============ REPLAY / PHOTO MODE (src/replay.js, src/photo.js) ============ -->
+    <div id="screen-replay" class="screen">
+      <div class="rp-top"><span class="rp-badge"><i></i>REPLAY</span><span id="rp-car"></span><span id="rp-cam"></span></div>
+      <div class="rp-bar panel">
+        <button class="btn small primary" id="rp-play" tabindex="-1">❚❚</button>
+        <div class="rp-seekwrap"><span id="rp-time"></span><input type="range" id="rp-seek" min="0" max="1000" value="0" tabindex="-1"><span id="rp-dur"></span></div>
+        <div class="seg" id="rp-speeds"></div>
+        <button class="btn small" id="rp-camera" tabindex="-1">🎥 CAM</button>
+        <button class="btn small" id="rp-next" tabindex="-1">CAR ▶</button>
+        <button class="btn small" id="rp-photo" tabindex="-1">📷</button>
+        <button class="btn small ghost" id="rp-exit" tabindex="-1">EXIT</button>
+      </div>
+      <div class="rp-help">SPACE pause · ←/→ seek 5s · ↑/C camera · ↓/TAB car · [ ] speed · P photo · ESC exit</div>
+    </div>
+    <div id="screen-photo" class="screen">
+      <div id="ph-panel" class="panel">
+        <h2>📷 PHOTO MODE</h2>
+        <div class="ph-row"><label>FIELD OF VIEW <b id="ph-fov-v"></b></label><input type="range" id="ph-fov" min="8" max="100" step="1"></div>
+        <div class="ph-row"><label>EXPOSURE <b id="ph-exposure-v"></b></label><input type="range" id="ph-exposure" min="0.2" max="3" step="0.05"></div>
+        <div class="ph-row"><label>SATURATION <b id="ph-saturation-v"></b></label><input type="range" id="ph-saturation" min="0" max="2" step="0.02"></div>
+        <div class="ph-row"><label>VIGNETTE <b id="ph-vignette-v"></b></label><input type="range" id="ph-vignette" min="0" max="1.5" step="0.02"></div>
+        <div class="ph-row"><label>DEPTH OF FIELD <b id="ph-blur-v"></b></label><input type="range" id="ph-blur" min="0" max="10" step="0.5"></div>
+        <div class="ph-row"><label>FOCUS DISTANCE <b id="ph-focus-v"></b></label><input type="range" id="ph-focus" min="1" max="150" step="1"></div>
+        <div id="ph-post-note" class="hidden">Grade &amp; depth of field need Medium graphics or higher.</div>
+        <button class="btn primary" id="ph-save">💾 SAVE PHOTO</button>
+        <div class="ph-btns"><button class="btn small" id="ph-hide">HIDE UI (H)</button><button class="btn small ghost" id="ph-back">← BACK</button></div>
+      </div>
+      <div class="ph-help" id="ph-help">WASD/arrows move · drag or Q/E look · R/F up/down · wheel zoom · SHIFT fast · H hide UI · ESC back</div>
+      <div id="ph-flash"></div>
     </div>
 
     <!-- ============ CAREER ============ -->
