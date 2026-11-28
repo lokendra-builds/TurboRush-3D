@@ -17,6 +17,13 @@
 | ![Forest Rally gravel stage](docs/screenshots/forest-rally.jpg) | ![Cockpit camera on Sunset Canyon](docs/screenshots/cockpit.jpg) |
 | **Forest Rally**: off-road gravel | **Cockpit camera**: Sunset Canyon |
 
+| ![Time trial with the translucent ghost of your best lap](docs/screenshots/time-trial-ghost.jpg) | ![Two-player split-screen race](docs/screenshots/split-screen.jpg) |
+| **Time trial**: race your own ghost, live delta and sectors | **2 players**: split-screen on one PC |
+| ![Replay with the TV trackside camera](docs/screenshots/replay-tv-camera.jpg) | ![Photo mode with depth of field](docs/screenshots/photo-mode.jpg) |
+| **Replay**: TV, chase, bumper and helicopter cameras | **Photo mode**: free camera, depth of field, save PNG |
+| ![Dented front corner and scratches after a crash](docs/screenshots/car-damage.jpg) | |
+| **Car damage**: dents, scratches, cracked glass, broken lights | |
+
 A 34-second gameplay video is in [`media/turbo-rush-v2.mp4`](media/turbo-rush-v2.mp4).
 
 ## Run it
@@ -63,6 +70,11 @@ Menus work with the keyboard too: arrows move, **Enter** selects, **Esc** goes b
   Filter tracks by type on the track screen.
 - **Weather:** CLEAR or RAIN (on any track). Rain brings falling rain, a wet glossy road, tyre spray, 15% less grip and rain sound.
 - **Career:** five championships (D Cup → S Legends), 4 events each, points 25/18/15/12, podium with trophies, cash prizes and unlocks. Driver XP and levels; lap records per track.
+- **Time trial:** solo laps on any track and weather against the ghost of your personal best (saved in the browser), with a live ± delta, three sector splits and $200 for each new PB. **G** shows or hides the ghost, **T** restarts the lap.
+- **2 players (split-screen):** two people on one computer, top/bottom or side by side (**V** on the car screen). P1 uses WASD, Left Shift for nitro, Space for drift, C for camera and R to reset. P2 uses the arrow keys, Right Shift for nitro, Right Ctrl for drift, L for camera and Backspace to reset. Gamepads 1 and 2 also work. These races pay no money.
+- **Replay:** after a race, **WATCH REPLAY** plays it back with automatic TV, chase, bumper and helicopter cameras. You can pause, seek, play at 0.25×–2× and follow any car.
+- **Photo mode:** from the pause menu or a replay. Free camera, FOV, exposure, saturation, vignette and depth of field, then save as PNG.
+- **Car damage:** crashes dent the panels, scratch the paint, crack the glass and can break a headlight, with sparks and flying debris. It is cosmetic only, and you can turn it off in Settings.
 - **AI:** racing line, four driver personalities (aggressive, consistent, defensive, late-braker), overtaking and defending, slipstream (up to +12% top speed in a tow); HUD shows SLIPSTREAM and rival chatter.
 - **Graphics:** set in Settings: Low, Medium, High or Ultra. Ultra adds ambient occlusion. If a race keeps running below ~28 fps, the game lowers quality automatically.
 - **Sound:** engine built from recorded samples, plus effects and light background music. Sound effects and music have separate volume sliders.
@@ -88,6 +100,11 @@ Progress is saved in the browser (localStorage). *Settings → Reset save* start
 | `src/input.js` | Keyboard, touch buttons and gamepad |
 | `src/career.js` | Championships, points, XP, lap records |
 | `src/weather.js` | Rain, wet track, headlights |
+| `src/ghost.js` | Time trial: ghost recording, playback, delta, sectors |
+| `src/replay.js` | Replay recorder, player and cameras |
+| `src/photo.js` | Photo mode |
+| `src/damage.js` | Dents, scratches, cracked glass, debris |
+| `src/splitscreen.js` | 2-player split-screen rendering, HUDs and input |
 
 ## Adding a realistic car
 
