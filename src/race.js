@@ -17,7 +17,7 @@ const AI_NAMES = ['Vortex', 'Blaze', 'Shadow'];
 const STEP = 1 / 120;
 
 export class Race {
-  constructor({ graphics, trackDef, difficulty, player, input, sound, hud, onFinish, weather }) {
+  constructor({ graphics, trackDef, difficulty, player, input, sound, hud, onFinish, weather, mode }) {
     this.weather = weather ?? window.__forceWeather ?? trackDef.weather ?? 'clear';
     this.night = !!trackDef.night;
     this.graphics = graphics;
@@ -27,7 +27,8 @@ export class Race {
     this.sound = sound;
     this.hud = hud;
     this.onFinish = onFinish;
-    this.laps = trackDef.laps;
+    this.mode = mode ?? 'race'; // 'timetrial': solo, endless laps; timing/ghost in this.tt (src/ghost.js)
+    this.laps = this.mode === 'timetrial' ? Infinity : trackDef.laps;
 
     const scene = (this.scene = new THREE.Scene());
     this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 6000);
@@ -50,7 +51,7 @@ export class Race {
     this.drivers = new Map();
     const diff = DIFFICULTY[difficulty];
     const colors = PAINTS.filter((c) => c !== player.state.color);
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < (this.mode === 'timetrial' ? 0 : 3); k++) {
       const def = carDef(diff.aiCars[k]);
       const lvl = diff.aiLevel;
       const stats = computeStats(def, { engine: lvl, tires: lvl, handling: lvl, nitro: lvl });
@@ -64,7 +65,7 @@ export class Race {
     const pc = (this.player = new Car(buildCarModel(player.def.shape, player.state.color), player.stats, 'YOU'));
     pc.isPlayer = true;
     pc.color = player.state.color;
-    pc.place(track, slots[3][0], slots[3][1]);
+    pc.place(track, ...(this.mode === 'timetrial' ? [N - 8, 0] : slots[3]));
     this.cars.push(pc);
     if (this.night || rainy) for (const c of this.cars) addHeadlights(c, !!c.isPlayer);
     for (const c of this.cars) {
@@ -107,6 +108,7 @@ export class Race {
     this.paused = false;
 
     hud.setTrack(track);
+    hud.setMode?.(this.mode);
     hud.show();
     sound.startEngine();
   }
@@ -185,6 +187,7 @@ export class Race {
         } else if (car.isPlayer && car.lap > 1) {
           this.hud.message(`LAP ${car.lap}`, '', 1.4);
         }
+        if (car.isPlayer) this.tt?.onLap();
       }
     } else if (prev < N * 0.2 && idx > N * 0.8) {
       car.lap -= 1;
@@ -252,6 +255,7 @@ export class Race {
       t -= h;
     }
     for (const c of this.cars) this.updateLaps(c);
+    this.tt?.update(dt);
 
     // level of detail: interiors only for the player and cars close to the camera
     for (const c of this.cars) {
@@ -315,7 +319,7 @@ export class Race {
       laps: this.laps,
       time: this.raceTime,
       lapTime: player.lap >= 1 && !player.finished ? this.raceTime - player.lapStart : 0,
-      best: player.lapTimes.length ? Math.min(...player.lapTimes) : null,
+      best: this.tt ? this.tt.best : player.lapTimes.length ? Math.min(...player.lapTimes) : null,
       nitro: player.nitro / player.stats.nitroCap,
       nitroActive: player.nitroActive,
       wrongWay: this.wrongWayTime > 1,

@@ -56,6 +56,8 @@ export class Input {
     this.padKey('ShiftLeft', r && (pr(2) || pr(4) || pr(5))); // X / bumpers: nitro
     this.padKey('KeyC', r && pr(3));            // Y: camera
     this.padKey('KeyR', r && pr(8));            // View/Select: reset car
+    this.padKey('KeyG', r && pr(10));           // L3: toggle ghost (time trial)
+    this.padKey('KeyT', r && pr(11));           // R3: restart lap (time trial)
     this.padKey('Escape', pr(9));               // Start: pause / back
   }
 

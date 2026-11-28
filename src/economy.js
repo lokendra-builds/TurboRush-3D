@@ -142,6 +142,7 @@ const progressDefaults = () => ({
   paintTokens: 0, // free paint jobs won in championships
   discounts: {}, // class -> fraction off the next car of that class
   career: { active: null, trophies: {}, unlocked: ['d-cup'], completed: {} },
+  ghosts: {}, // time trial: 'track|weather' -> best-lap ghost (see src/ghost.js)
 });
 
 /** XP needed to go from level n to n+1. */

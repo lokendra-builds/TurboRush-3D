@@ -25,7 +25,40 @@ export class HUD {
     this.draftEl.textContent = '⟫ SLIPSTREAM';
     this.tickerEl = mk('hud-ticker', 'position:absolute;top:140px;left:22px;font:700 15px Rajdhani,sans-serif;letter-spacing:.06em;color:#fff;background:rgba(10,12,18,.55);border-left:3px solid #ff3b3b;padding:6px 12px;border-radius:4px;opacity:0;transition:opacity .3s');
     this.tickerTimer = 0;
+    // time trial: live delta vs the ghost + 3 sector splits
+    this.ttEl = mk('hud-tt', 'position:absolute;top:64px;left:50%;transform:translateX(-50%);text-align:center;display:none;font-family:Orbitron,sans-serif;pointer-events:none');
+    this.ttEl.innerHTML = '<div class="tt-delta" style="font:900 30px Orbitron,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 2px 14px rgba(0,0,0,.7)">--.--</div><div class="tt-sec" style="display:flex;gap:6px;justify-content:center;margin-top:6px"></div><div class="tt-keys" style="font:600 11px Rajdhani,sans-serif;letter-spacing:.12em;color:rgba(255,255,255,.6);margin-top:6px">G GHOST · T RESTART LAP</div>';
+    this.ttDelta = this.ttEl.firstChild;
+    this.ttSec = this.ttEl.children[1];
+    this.ttSec.innerHTML = [1, 2, 3].map((i) => `<span style="min-width:74px;padding:3px 8px;border-radius:4px;font:700 13px Rajdhani,sans-serif;background:rgba(10,12,18,.6);color:#aab;transition:background .3s">S${i}</span>`).join('');
+    this.ttGhost = null;
     this.lastMsgTime = performance.now();
+  }
+
+  /** 'race' | 'timetrial': time trial hides the position and shows the delta/sector widget. */
+  setMode(mode) {
+    this.tt = mode === 'timetrial';
+    this.el.pos.parentElement.style.display = this.tt ? 'none' : '';
+    this.ttEl.style.display = this.tt ? '' : 'none';
+    this.ttGhost = null;
+  }
+
+  timeTrial(d) {
+    const dl = this.ttDelta;
+    if (!d.valid) { dl.textContent = 'INVALID'; dl.style.color = '#ff6b6b'; } else if (d.delta == null) { dl.textContent = '--.---'; dl.style.color = '#ccd'; }
+    else { dl.textContent = `${d.delta >= 0 ? '+' : '−'}${Math.abs(d.delta).toFixed(2)}`; dl.style.color = d.delta >= 0 ? '#ff4b4b' : '#3dff8a'; }
+    const COL = { purple: '#a23cff', green: '#1fbf5a', yellow: '#d8b400' };
+    const now = performance.now();
+    [...this.ttSec.children].forEach((el, i) => {
+      const s = d.sectors[i];
+      const txt = s ? `S${i + 1} ${s.t.toFixed(2)}` : `S${i + 1}`;
+      if (el.textContent !== txt) el.textContent = txt;
+      const flash = s && now - s.at < 2500 && Math.floor((now - s.at) / 250) % 2 === 0;
+      el.style.background = s ? (flash ? '#fff' : COL[s.cls]) : 'rgba(10,12,18,.6)';
+      el.style.color = s ? (flash ? COL[s.cls] : '#fff') : '#aab';
+    });
+    this.ttGhost = d.ghostPos && d.ghostOn ? d.ghostPos : null;
+    this.ttLap = d.lap;
   }
 
   show() { this.root.classList.remove('hidden'); }
@@ -98,7 +131,7 @@ export class HUD {
     const e = this.el;
     e.pos.textContent = ordinal(d.position);
     e.total.textContent = `/${d.total}`;
-    e.lap.textContent = `${d.lap}/${d.laps}`;
+    e.lap.textContent = isFinite(d.laps) ? `${d.lap}/${d.laps}` : String(this.ttLap ?? d.lap);
     e.time.textContent = fmtTime(d.time);
     e.lapTime.textContent = fmtTime(d.lapTime);
     e.best.textContent = fmtTime(d.best);
@@ -114,6 +147,13 @@ export class HUD {
     const W = this.map.width;
     c.clearRect(0, 0, W, W);
     c.drawImage(this.mapBg, 0, 0);
+    if (this.ttGhost) {
+      const [x, y] = this.toMap(this.ttGhost.x, this.ttGhost.z);
+      c.beginPath();
+      c.arc(x, y, 5, 0, Math.PI * 2);
+      c.fillStyle = 'rgba(80,220,255,0.7)';
+      c.fill();
+    }
     for (const car of d.cars) {
       const [x, y] = this.toMap(car.pos.x, car.pos.z);
       c.beginPath();

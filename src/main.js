@@ -9,6 +9,7 @@ import { TRACKS } from './track.js';
 import { loadAssets, CREDITS, ensureModels, ensureHdri, assets } from './assets.js';
 import { Economy, CARS, UPGRADES, PAINTS, PAINT_COST, MAX_LEVEL, DIFFICULTY, POSITION_REWARD, computeStats, statBars, carDef, levelInfo, CLASS_REWARD } from './economy.js';
 import { Career, CHAMPIONSHIPS, POINTS, PODIUM_NAMES, champDef, rewardText } from './career.js';
+import { TimeTrial, ghostShape, ghostKey, PB_REWARD } from './ghost.js';
 
 const $ = (id) => document.getElementById(id);
 const economy = new Economy();
@@ -57,7 +58,7 @@ function showScreen(id) {
   requestAnimationFrame(() => focusPrimary());
 }
 
-function go(screen, fromUser = true) {
+function go(screen, fromUser = true, opts = {}) {
   if (fromUser) {
     sound.unlock();
     sound.startMusic();
@@ -82,14 +83,14 @@ function go(screen, fromUser = true) {
     showroom.setFraming(0);
     renderGarage();
   }
-  if (screen === 'select') { showroom.setFraming(0); renderSelect(); }
+  if (screen === 'select') { app.tt = !!opts.tt; showroom.setFraming(0); renderSelect(); }
   if (screen === 'settings') renderSettings();
   if (screen === 'credits') {
     $('credits-list').innerHTML = CREDITS.map((c) => `<div class="credit"><b>${c.what}</b><span>${c.who}${c.license ? ` · <i>${c.license}</i>` : ''}</span>${c.url ? `<a href="${c.url}" target="_blank" rel="noopener">${c.url.replace(/^https:\/\//, '')}</a>` : ''}</div>`).join('');
   }
 }
 
-document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go, true, { tt: b.dataset.mode === 'tt' })));
 
 // ---------------------------------------------------------------- garage
 function renderGarage() {
@@ -243,6 +244,14 @@ function renderSelect() {
   const t = TRACKS.find((x) => x.id === app.track);
   const mult = t.reward * DIFFICULTY[app.difficulty].reward;
   const prize = (p) => `$${(Math.round((POSITION_REWARD[p] * mult) / 10) * 10).toLocaleString('en-US')}`;
+  // time trial reuses this screen: no difficulty, PB prize instead of positions
+  $('diff-list').style.display = $('diff-list').previousElementSibling.style.display = app.tt ? 'none' : '';
+  $('btn-start').textContent = app.tt ? 'START TIME TRIAL' : 'START RACE';
+  if (app.tt) {
+    const pb = economy.data.ghosts?.[ghostKey(app.track, app.weather)];
+    $('prize-preview').innerHTML = `Solo · unlimited laps · ghost of your best lap · new PB <b>$${PB_REWARD}</b>${pb ? ` · PB <b>${fmtTime(pb.t)}</b>` : ''}`;
+    return;
+  }
   $('prize-preview').innerHTML = `Prize: 1st <b>${prize(0)}</b> · 2nd <b>${prize(1)}</b> · 3rd <b>${prize(2)}</b> · 4th <b>${prize(3)}</b>`;
 }
 
@@ -255,7 +264,7 @@ function startRace(cfg) {
   sound.unlock();
   sound.click();
   if (cfg === 'again') cfg = app.raceCfg;
-  if (!cfg || cfg instanceof Event) cfg = { track: app.track, difficulty: app.difficulty, weather: app.weather };
+  if (!cfg || cfg instanceof Event) cfg = { track: app.track, difficulty: app.difficulty, weather: app.weather, mode: app.tt ? 'timetrial' : undefined };
   app.raceCfg = cfg;
   if (!cfg.career) {
     economy.data.last = { track: cfg.track, difficulty: cfg.difficulty, weather: cfg.weather };
@@ -265,7 +274,8 @@ function startRace(cfg) {
   $('loading').classList.remove('hidden');
   showroom.deactivate();
   // load any realistic models this race needs, then let the loading screen paint before the heavy build
-  const shapes = [economy.selected().def.shape, ...DIFFICULTY[cfg.difficulty].aiCars.map((id) => carDef(id).shape)];
+  const tt = cfg.mode === 'timetrial';
+  const shapes = [economy.selected().def.shape, ...(tt ? [ghostShape(economy, cfg.track, cfg.weather)].filter(Boolean) : DIFFICULTY[cfg.difficulty].aiCars.map((id) => carDef(id).shape))];
   const baseDef = TRACKS.find((t) => t.id === cfg.track) ?? TRACKS[0];
   const hdri = baseDef.atmosphere?.hdri;
   Promise.all([ensureModels(shapes), ensureHdri(hdri), cfg.weather === 'rain' ? ensureHdri('overcast') : null]).then(() => setTimeout(() => {
@@ -274,8 +284,15 @@ function startRace(cfg) {
     const trackDef = cfg.laps && cfg.laps !== baseDef.laps ? { ...baseDef, laps: cfg.laps } : baseDef;
     app.race = new Race({
       graphics, trackDef, difficulty: cfg.difficulty, player: economy.selected(), input, sound, hud, weather: cfg.weather ?? 'clear',
-      onFinish: (res) => showResults(res, trackDef, cfg),
+      onFinish: (res) => showResults(res, trackDef, cfg), mode: cfg.mode,
     });
+    if (tt) {
+      const sel = economy.selected();
+      app.race.tt = new TimeTrial(app.race, {
+        economy, trackId: trackDef.id, weather: cfg.weather ?? 'clear', carName: sel.def.name, shape: sel.def.shape, toast,
+        onPb: () => { toast(`New personal best! +$${PB_REWARD}`, 'ok'); refreshMoney(true); },
+      });
+    }
     app.state = 'race';
     sound.duck(true);
     $('loading').classList.add('hidden');
